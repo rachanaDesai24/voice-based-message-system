@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Voice Messaging System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="dashboard">
+        <header class="dashboard-header">
+            <h1>Welcome, {{ user.username }}!</h1>
+            <p>Your Voice Messaging Dashboard</p>
+        </header>
+
+        <nav class="dashboard-nav" role="navigation" aria-label="Dashboard navigation">
+            <div class="nav-actions">
+                <a href="/compose" class="btn btn-primary" role="button">
+                    <span class="btn-icon">🎤</span>
+                    Compose Message
+                </a>
+                <a href="/inbox" class="btn btn-secondary" role="button">
+                    <span class="btn-icon">📥</span>
+                    View Messages
+                </a>
+                <button id="voiceCommandBtn" class="btn btn-secondary" type="button">
+                    <span class="btn-icon">🗣️</span>
+                    Voice Commands
+                </button>
+            </div>
+        </nav>
+
+        <main class="dashboard-content">
+            <section class="quick-stats" aria-labelledby="stats-heading">
+                <h2 id="stats-heading">Quick Stats</h2>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>Draft Messages</h3>
+                        <p class="stat-number" id="draftCount">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Sent Messages</h3>
+                        <p class="stat-number" id="sentCount">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Received Messages</h3>
+                        <p class="stat-number" id="receivedCount">0</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="recent-activity" aria-labelledby="activity-heading">
+                <h2 id="activity-heading">Recent Activity</h2>
+                <div id="recentMessages" class="message-list">
+                    <p>Loading recent messages...</p>
+                </div>
+            </section>
+        </main>
+
+        <aside class="dashboard-sidebar">
+            <div class="user-info">
+                <h3>Account Information</h3>
+                <p><strong>Username:</strong> {{ user.username }}</p>
+                <p><strong>Email:</strong> {{ user.email }}</p>
+                <p><strong>Member since:</strong> {{ user.created_at.strftime('%B %Y') if user.created_at else 'Unknown'
+                    }}</p>
+            </div>
+
+            <div class="quick-actions">
+                <h3>Quick Actions</h3>
+                <button id="logoutBtn" class="btn btn-secondary" type="button">Logout</button>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const voiceCommandBtn = document.getElementById('voiceCommandBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+
+        // Voice commands functionality
+        voiceCommandBtn.addEventListener('click', function () {
+            if (window.voiceInterface) {
+                window.voiceInterface.speakText('Voice commands: Say "compose message" to create a new message, "view messages" to see your inbox, or "logout" to sign out.');
+            } else {
+                alert('Voice interface not available.');
+            }
+        });
+
+        // Logout functionality
+        logoutBtn.addEventListener('click', async function () {
+            try {
+                const sessionToken = localStorage.getItem('session_token');
+
+                const response = await fetch('/api/auth/logout', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${sessionToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.ok) {
+                    localStorage.removeItem('session_token');
+
+                    if (window.voiceInterface) {
+                        window.voiceInterface.speakText('Logout successful. Goodbye!');
+                    }
+
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 1000);
+                } else {
+                    alert('Logout failed. Please try again.');
+                }
+            } catch (error) {
+                alert('Logout failed due to connection error.');
+            }
+        });
+
+        // Load dashboard data
+        loadDashboardData();
+
+        // Announce page load
+        if (window.voiceInterface) {
+            setTimeout(() => {
+                window.voiceInterface.speakText('Dashboard loaded. Welcome {{ user.username }}. You can compose a message, view your messages, or use voice commands.');
+            }, 1000);
+        }
+    });
+
+    async function loadDashboardData() {
+        try {
+            const sessionToken = localStorage.getItem('session_token');
+
+            // Load message counts (placeholder for now)
+            document.getElementById('draftCount').textContent = '0';
+            document.getElementById('sentCount').textContent = '0';
+            document.getElementById('receivedCount').textContent = '0';
+
+            // Load recent messages (placeholder for now)
+            document.getElementById('recentMessages').innerHTML = '<p>No recent messages.</p>';
+
+        } catch (error) {
+            console.error('Failed to load dashboard data:', error);
+        }
+    }
+</script>
+{% endblock %}
