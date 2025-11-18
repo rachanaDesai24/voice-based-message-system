@@ -96,7 +96,7 @@ def check_sender_verification():
     sender_email = os.getenv('MAIL_DEFAULT_SENDER')
     print(f"Sender email: {sender_email}")
     
-    if sender_email == "ojasshinde900@gmail.com":
+    if sender_email == "rd8564466@gmail.com":
         print("⚠️  Using Gmail address as sender")
         print("📝 For SendGrid, you should:")
         print("1. Verify this email in SendGrid dashboard")

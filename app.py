@@ -20,10 +20,14 @@ def create_app(config_class=Config):
     from blueprints.messages import messages_bp
     from blueprints.speech import speech_bp
     from blueprints.main import main_bp
+    from blueprints.receive_message import receive_bp
+    from blueprints.email_receiver import email_receiver_bp
     
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(messages_bp, url_prefix='/api/messages')
     app.register_blueprint(speech_bp, url_prefix='/api/speech')
+    app.register_blueprint(receive_bp, url_prefix='/api/messages')
+    app.register_blueprint(email_receiver_bp, url_prefix='/api/email')
     app.register_blueprint(main_bp)
     
     return app

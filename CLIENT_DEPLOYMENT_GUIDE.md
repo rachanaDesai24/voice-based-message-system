@@ -24,13 +24,13 @@ This guide is for **you** (the developer) to help your **clients** install the V
 **For Windows Clients:**
 1. Send them this one-liner to run in Command Prompt:
 ```cmd
-curl -o setup.bat https://raw.githubusercontent.com/ojas0720/Voice-Based-Message-System-for-Disable-people/main/setup.bat && setup.bat
+curl -o setup.bat https://raw.githubusercontent.com/rachanadesai/Voice-Based-Message-System-for-Disable-people/main/setup.bat && setup.bat
 ```
 
 **For Mac/Linux Clients:**
 1. Send them this one-liner to run in Terminal:
 ```bash
-curl -o setup.sh https://raw.githubusercontent.com/ojas0720/Voice-Based-Message-System-for-Disable-people/main/setup.sh && chmod +x setup.sh && ./setup.sh
+curl -o setup.sh https://raw.githubusercontent.com/rachanadesai/Voice-Based-Message-System-for-Disable-people/main/setup.sh && chmod +x setup.sh && ./setup.sh
 ```
 
 ### Option 2: Manual Installation
@@ -166,7 +166,7 @@ Client_Package/
 # On Ubuntu server
 sudo apt update
 sudo apt install python3 python3-pip nginx postgresql
-git clone https://github.com/ojas0720/Voice-Based-Message-System-for-Disable-people.git
+git clone https://github.com/rachanadesai/Voice-Based-Message-System-for-Disable-people.git
 cd Voice-Based-Message-System-for-Disable-people
 pip3 install -r requirements.txt
 pip3 install gunicorn
@@ -198,7 +198,7 @@ Your Voice-Based Messaging System has been successfully installed!
 4. Try recording your first voice message!
 
 🆘 Need Help?
-- Email: ojasshinde900@gmail.com
+- Email: rd8564466@gmail.com
 - Phone: [your phone number]
 - Documentation: Check the USER_MANUAL.md file
 

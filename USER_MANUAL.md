@@ -159,7 +159,7 @@ The system will automatically read:
 4. **Refresh page** if interface becomes unresponsive
 
 ### Getting Help:
-- **Contact Support**: ojasshinde900@gmail.com
+- **Contact Support**: rd8564466@gmail.com
 - **Check Documentation**: Refer to this manual
 - **Report Issues**: Describe what you were trying to do when the problem occurred
 
@@ -209,7 +209,7 @@ While optimized for desktop, the system works on mobile devices:
 ## 📞 Support Information
 
 **Technical Support:**
-- Email: ojasshinde900@gmail.com
+- Email: rd8564466@gmail.com
 - Response Time: Within 24 hours
 - Available: Monday-Friday, 9 AM - 5 PM
 

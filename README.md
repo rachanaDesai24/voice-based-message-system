@@ -35,7 +35,7 @@ A comprehensive web application designed specifically for visually impaired user
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/ojas0720/Voice-Based-Message-System-for-Disable-people.git
+   git clone https://github.com/rachanadesai/Voice-Based-Message-System-for-Disable-people.git
    cd Voice-Based-Message-System-for-Disable-people
    ```
 
@@ -301,7 +301,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 📞 Support
 
-For support, email ojasshinde900@gmail.com or create an issue in the GitHub repository.
+For support, email rd8564466@gmail.com or create an issue in the GitHub repository.
 
 ## 🔄 Version History
 

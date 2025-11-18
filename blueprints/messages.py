@@ -336,6 +336,323 @@ def upload_audio(message_id):
             }
         }), 500
 
+@messages_bp.route('/send-email', methods=['POST'])
+@login_or_token_required
+def send_email():
+    """Send email with voice message content"""
+    try:
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({
+                'error': {
+                    'code': 'INVALID_REQUEST',
+                    'message': 'Request must contain JSON data',
+                    'suggestions': ['Ensure Content-Type is application/json']
+                }
+            }), 400
+        
+        # Extract data
+        recipient_email = data.get('recipient_email', '').strip()
+        subject = data.get('subject', 'Voice Message').strip()
+        content = data.get('content', '').strip()
+        message_id = data.get('message_id')
+        send_internal = data.get('send_internal', False)  # New option for internal messaging
+        
+        # Validate required fields
+        if not recipient_email:
+            return jsonify({
+                'error': {
+                    'code': 'NO_RECIPIENT',
+                    'message': 'Recipient email is required',
+                    'suggestions': ['Provide a valid recipient email address']
+                }
+            }), 400
+        
+        if not content:
+            return jsonify({
+                'error': {
+                    'code': 'NO_CONTENT',
+                    'message': 'Message content is required',
+                    'suggestions': ['Provide message content to send']
+                }
+            }), 400
+        
+        # Check if recipient is a registered user for internal messaging
+        from models.user import User
+        recipient_user = User.query.filter_by(email=recipient_email).first()
+        
+        if recipient_user and send_internal:
+            # Send as internal message (creates RECEIVED message for recipient)
+            received_message = Message(
+                user_id=recipient_user.id,
+                content=content,
+                recipient_email=current_user.email,  # Store sender's email
+                subject=f"{subject} (from {current_user.username})"
+            )
+            received_message.message_type = MessageType.RECEIVED
+            db.session.add(received_message)
+            db.session.commit()
+            
+            current_app.logger.info(f"Internal message sent to user {recipient_user.username}")
+            print(f"\n📨 INTERNAL MESSAGE SENT:")
+            print(f"From: {current_user.username} ({current_user.email})")
+            print(f"To: {recipient_user.username} ({recipient_email})")
+            print(f"Subject: {subject}")
+            print("=" * 50)
+        
+        # Import mail dependencies
+        from flask_mail import Message as MailMessage
+        from extensions import mail
+        
+        # Create email message
+        email_subject = subject or f"Voice Message from {current_user.username}"
+        
+        msg = MailMessage(
+            subject=email_subject,
+            sender=current_app.config.get('MAIL_DEFAULT_SENDER'),
+            recipients=[recipient_email]
+        )
+        
+        # Email body with professional formatting
+        msg.body = f"""
+Voice Message from {current_user.username}
+
+{content}
+
+---
+Sent via Voice Messaging System
+        """.strip()
+        
+        # HTML version for better formatting
+        msg.html = f"""
+        <html>
+            <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+                <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
+                    <h2 style="color: #2c3e50;">Voice Message from {current_user.username}</h2>
+                    <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                        <p style="white-space: pre-wrap;">{content}</p>
+                    </div>
+                    <hr style="border: none; border-top: 1px solid #ddd; margin: 20px 0;">
+                    <p style="color: #7f8c8d; font-size: 12px;">
+                        Sent via Voice Messaging System
+                    </p>
+                </div>
+            </body>
+        </html>
+        """
+        
+        # Send email
+        try:
+            # Check if mail is configured
+            if not current_app.config.get('MAIL_USERNAME') or not current_app.config.get('MAIL_PASSWORD'):
+                return jsonify({
+                    'error': {
+                        'code': 'EMAIL_NOT_CONFIGURED',
+                        'message': 'Email service is not configured',
+                        'suggestions': [
+                            'Configure MAIL_USERNAME and MAIL_PASSWORD in .env file',
+                            'For SendGrid: Set MAIL_USERNAME=apikey and MAIL_PASSWORD=your_api_key',
+                            'For Gmail: Enable 2FA and use App Password'
+                        ]
+                    }
+                }), 500
+            
+            # Send real email
+            mail.send(msg)
+            current_app.logger.info(f"✅ Email sent successfully to {recipient_email}")
+            print(f"\n✅ EMAIL SENT SUCCESSFULLY:")
+            print(f"To: {recipient_email}")
+            print(f"Subject: {email_subject}")
+            print(f"From: {current_app.config.get('MAIL_DEFAULT_SENDER')}")
+            print("=" * 50)
+                
+        except Exception as mail_error:
+            current_app.logger.error(f"❌ Email sending failed: {mail_error}")
+            
+            return jsonify({
+                'error': {
+                    'code': 'EMAIL_SEND_FAILED',
+                    'message': f'Failed to send email: {str(mail_error)}',
+                    'suggestions': [
+                        'Verify your SendGrid API key is valid',
+                        'Check that sender email is verified in SendGrid',
+                        'Ensure MAIL_SERVER=smtp.sendgrid.net and MAIL_PORT=587',
+                        'For Gmail: Enable 2FA and use App Password instead of regular password'
+                    ]
+                }
+            }), 500
+        
+        # Update or create message record
+        if message_id:
+            # Update existing message
+            message = Message.query.filter_by(
+                id=message_id, 
+                user_id=current_user.id
+            ).first()
+            
+            if message:
+                message.mark_as_sent()
+                message.recipient_email = recipient_email
+                message.subject = subject
+                db.session.commit()
+        else:
+            # Create new message record for sent email
+            new_message = Message(
+                user_id=current_user.id,
+                content=content,
+                recipient_email=recipient_email,
+                subject=subject
+            )
+            new_message.mark_as_sent()
+            db.session.add(new_message)
+            db.session.commit()
+            message_id = new_message.id
+        
+        return jsonify({
+            'success': True,
+            'message': 'Email sent successfully',
+            'data': {
+                'message_id': message_id,
+                'recipient': recipient_email,
+                'subject': email_subject,
+                'sent_at': 'now'
+            }
+        }), 200
+        
+    except Exception as e:
+        current_app.logger.error(f"Send email error: {e}")
+        return jsonify({
+            'error': {
+                'code': 'SEND_EMAIL_FAILED',
+                'message': 'Failed to send email',
+                'details': str(e),
+                'suggestions': ['Please try again or contact support']
+            }
+        }), 500
+
+@messages_bp.route('/send-internal', methods=['POST'])
+@login_or_token_required
+def send_internal_message():
+    """Send internal message to another user (creates RECEIVED message for recipient)"""
+    try:
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({
+                'error': {
+                    'code': 'INVALID_REQUEST',
+                    'message': 'Request must contain JSON data',
+                    'suggestions': ['Ensure Content-Type is application/json']
+                }
+            }), 400
+        
+        recipient_email = data.get('recipient_email', '').strip()
+        subject = data.get('subject', 'Voice Message').strip()
+        content = data.get('content', '').strip()
+        
+        if not recipient_email or not content:
+            return jsonify({
+                'error': {
+                    'code': 'MISSING_FIELDS',
+                    'message': 'Recipient email and content are required',
+                    'suggestions': ['Provide both recipient_email and content']
+                }
+            }), 400
+        
+        # Find recipient user
+        from models.user import User
+        recipient_user = User.query.filter_by(email=recipient_email).first()
+        
+        if not recipient_user:
+            return jsonify({
+                'error': {
+                    'code': 'USER_NOT_FOUND',
+                    'message': f'No user found with email: {recipient_email}',
+                    'suggestions': ['Check the email address or send as external email instead']
+                }
+            }), 404
+        
+        # Create SENT message for sender
+        sent_message = Message(
+            user_id=current_user.id,
+            content=content,
+            recipient_email=recipient_email,
+            subject=subject
+        )
+        sent_message.mark_as_sent()
+        db.session.add(sent_message)
+        
+        # Create RECEIVED message for recipient
+        received_message = Message(
+            user_id=recipient_user.id,
+            content=content,
+            recipient_email=current_user.email,  # Store sender's email
+            subject=f"{subject} (from {current_user.username})"
+        )
+        received_message.message_type = MessageType.RECEIVED
+        db.session.add(received_message)
+        
+        db.session.commit()
+        
+        current_app.logger.info(f"Internal message sent from {current_user.username} to {recipient_user.username}")
+        
+        return jsonify({
+            'success': True,
+            'message': 'Internal message sent successfully',
+            'data': {
+                'sent_message_id': sent_message.id,
+                'received_message_id': received_message.id,
+                'recipient': recipient_email,
+                'recipient_username': recipient_user.username,
+                'subject': subject
+            }
+        }), 200
+        
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"Send internal message error: {e}")
+        return jsonify({
+            'error': {
+                'code': 'SEND_INTERNAL_FAILED',
+                'message': 'Failed to send internal message',
+                'details': str(e),
+                'suggestions': ['Please try again']
+            }
+        }), 500
+
+@messages_bp.route('/demo-received', methods=['POST'])
+@login_or_token_required
+def create_demo_received_message():
+    """Create a demo received message for testing (Development only)"""
+    try:
+        # Create a demo received message
+        demo_message = Message(
+            user_id=current_user.id,
+            content="This is a demo received message. In a real scenario, this would come from another user or an incoming email.",
+            recipient_email="demo-sender@example.com",
+            subject="Demo Received Message"
+        )
+        demo_message.message_type = MessageType.RECEIVED
+        db.session.add(demo_message)
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Demo received message created',
+            'data': demo_message.to_dict()
+        }), 201
+        
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({
+            'error': {
+                'code': 'DEMO_FAILED',
+                'message': 'Failed to create demo message',
+                'details': str(e)
+            }
+        }), 500
+
 @messages_bp.route('/send', methods=['POST'])
 @login_or_token_required
 def send_message():
@@ -423,46 +740,41 @@ Sent via Voice Messaging System
         
         # Send email
         try:
-            # Check if mock email mode is enabled
-            mock_email = os.environ.get('MOCK_EMAIL', 'false').lower() == 'true'
+            # Check if mail is configured
+            if not current_app.config.get('MAIL_USERNAME') or not current_app.config.get('MAIL_PASSWORD'):
+                return jsonify({
+                    'error': {
+                        'code': 'EMAIL_NOT_CONFIGURED',
+                        'message': 'Email service is not configured',
+                        'suggestions': [
+                            'Configure MAIL_USERNAME and MAIL_PASSWORD in .env file',
+                            'For SendGrid: Set MAIL_USERNAME=apikey and MAIL_PASSWORD=your_api_key',
+                            'For Gmail: Enable 2FA and use App Password'
+                        ]
+                    }
+                }), 500
             
-            if mock_email:
-                # Mock email sending for development
-                current_app.logger.info(f"MOCK EMAIL SENT to {recipient_email}")
-                current_app.logger.info(f"Subject: {email_subject}")
-                current_app.logger.info(f"Content: {content}")
-                print(f"\n📧 MOCK EMAIL SENT:")
-                print(f"To: {recipient_email}")
-                print(f"Subject: {email_subject}")
-                print(f"Content: {content}")
-                print("=" * 50)
-            else:
-                # Check if mail is configured
-                if not current_app.config.get('MAIL_USERNAME'):
-                    return jsonify({
-                        'error': {
-                            'code': 'EMAIL_NOT_CONFIGURED',
-                            'message': 'Email service is not configured',
-                            'suggestions': ['Configure MAIL_USERNAME and MAIL_PASSWORD in .env file, or set MOCK_EMAIL=true for testing']
-                        }
-                    }), 500
-                
-                # Try to send real email
-                mail.send(msg)
-                current_app.logger.info(f"Email sent successfully to {recipient_email}")
+            # Send real email
+            mail.send(msg)
+            current_app.logger.info(f"✅ Email sent successfully to {recipient_email}")
+            print(f"\n✅ EMAIL SENT SUCCESSFULLY:")
+            print(f"To: {recipient_email}")
+            print(f"Subject: {email_subject}")
+            print(f"From: {current_app.config.get('MAIL_DEFAULT_SENDER')}")
+            print("=" * 50)
                 
         except Exception as mail_error:
-            current_app.logger.error(f"Email sending failed: {mail_error}")
+            current_app.logger.error(f"❌ Email sending failed: {mail_error}")
             
-            # Offer mock email as fallback
             return jsonify({
                 'error': {
                     'code': 'EMAIL_SEND_FAILED',
                     'message': f'Failed to send email: {str(mail_error)}',
                     'suggestions': [
-                        'Check your Gmail app password configuration',
-                        'Make sure 2-Factor Authentication is enabled',
-                        'Set MOCK_EMAIL=true in .env for testing without real email'
+                        'Verify your SendGrid API key is valid',
+                        'Check that sender email is verified in SendGrid',
+                        'Ensure MAIL_SERVER=smtp.sendgrid.net and MAIL_PORT=587',
+                        'For Gmail: Enable 2FA and use App Password instead of regular password'
                     ]
                 }
             }), 500

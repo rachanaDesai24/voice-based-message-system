@@ -66,7 +66,7 @@ sudo apt install git
    ```
 3. **Clone the project**:
    ```bash
-   git clone https://github.com/ojas0720/Voice-Based-Message-System-for-Disable-people.git
+   git clone https://github.com/rachanadesai/Voice-Based-Message-System-for-Disable-people.git
    ```
 4. **Enter the project folder**:
    ```bash
@@ -165,14 +165,14 @@ I've created an automated setup script for easier installation:
 ### Windows Users:
 ```cmd
 # Download and run the setup script
-curl -o setup.bat https://raw.githubusercontent.com/ojas0720/Voice-Based-Message-System-for-Disable-people/main/setup.bat
+curl -o setup.bat https://raw.githubusercontent.com/rachanadesai/Voice-Based-Message-System-for-Disable-people/main/setup.bat
 setup.bat
 ```
 
 ### Mac/Linux Users:
 ```bash
 # Download and run the setup script
-curl -o setup.sh https://raw.githubusercontent.com/ojas0720/Voice-Based-Message-System-for-Disable-people/main/setup.sh
+curl -o setup.sh https://raw.githubusercontent.com/rachanadesai/Voice-Based-Message-System-for-Disable-people/main/setup.sh
 chmod +x setup.sh
 ./setup.sh
 ```
@@ -252,7 +252,7 @@ chmod +x setup.sh
 1. **Check the logs**: Look at the terminal/command prompt for error messages
 2. **Test email configuration**: Run `python sendgrid_setup_guide.py`
 3. **Run tests**: `python -m pytest tests/`
-4. **Contact support**: Create an issue on GitHub or email ojasshinde900@gmail.com
+4. **Contact support**: Create an issue on GitHub or email rd8564466@gmail.com
 
 ## 🚀 Running the Application
 
@@ -303,4 +303,4 @@ The application is designed to be fully accessible for visually impaired users w
 
 ---
 
-**Need help?** Contact ojasshinde900@gmail.com or create an issue on GitHub.
+**Need help?** Contact rd8564466@gmail.com or create an issue on GitHub.
