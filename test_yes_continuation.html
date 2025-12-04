@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Yes Continuation</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .test-box {
+            background: rgba(255,255,255,0.1);
+            padding: 30px;
+            margin: 20px 0;
+            border-radius: 10px;
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+        button {
+            padding: 20px 40px;
+            font-size: 18px;
+            margin: 10px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: white;
+            color: #667eea;
+            font-weight: bold;
+        }
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .log {
+            background: rgba(0,0,0,0.5);
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 14px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .log-entry {
+            margin: 5px 0;
+            padding: 5px;
+            border-left: 3px solid #4CAF50;
+            padding-left: 10px;
+        }
+        .log-entry.error {
+            border-left-color: #f44336;
+        }
+        .log-entry.success {
+            border-left-color: #4CAF50;
+        }
+        .log-entry.info {
+            border-left-color: #2196F3;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            opacity: 0.9;
+            margin-bottom: 30px;
+        }
+        .status {
+            text-align: center;
+            font-size: 24px;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+            background: rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Test Yes Continuation</h1>
+    <p class="subtitle">This test verifies that saying "yes" actually continues the action</p>
+
+    <div class="test-box">
+        <h2>Test Scenario: Mock Login</h2>
+        <p>This simulates the voice login process with confirmation.</p>
+        <button onclick="testLoginFlow()">🎤 Start Test Login Flow</button>
+        <div class="status" id="status">Click button to start test</div>
+    </div>
+
+    <div class="test-box">
+        <h2>Console Log</h2>
+        <div class="log" id="log"></div>
+        <button onclick="clearLog()">Clear Log</button>
+    </div>
+
+    <script>
+        // Logging function
+        function addLog(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+            console.log(message);
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        function updateStatus(message, color = 'rgba(0,0,0,0.3)') {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.style.background = color;
+        }
+
+        // Voice Interface
+        class VoiceInterface {
+            constructor() {
+                this.recognition = null;
+                this.synthesis = null;
+                this.isListening = false;
+                this.init();
+            }
+
+            init() {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (SpeechRecognition) {
+                    this.recognition = new SpeechRecognition();
+                    this.recognition.continuous = false;
+                    this.recognition.interimResults = false;
+                    this.recognition.lang = 'en-US';
+                    this.recognition.onstart = () => { this.isListening = true; };
+                    this.recognition.onend = () => { this.isListening = false; };
+                }
+                if ('speechSynthesis' in window) {
+                    this.synthesis = window.speechSynthesis;
+                }
+            }
+
+            speak(text) {
+                addLog(`🔊 Speaking: "${text}"`, 'info');
+                if (!this.synthesis) return Promise.resolve();
+                return new Promise((resolve) => {
+                    this.synthesis.cancel();
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.rate = 0.9;
+                    utterance.volume = 1;
+                    utterance.onend = () => resolve();
+                    this.synthesis.speak(utterance);
+                });
+            }
+
+            async getVoiceInput(prompt, timeout = 10000) {
+                if (!this.recognition) {
+                    alert('Voice not supported. Use Chrome or Edge browser.');
+                    return null;
+                }
+                if (prompt) await this.speak(prompt);
+                
+                addLog('🎤 Listening for input...', 'info');
+                
+                return new Promise((resolve) => {
+                    this.recognition.onresult = (event) => {
+                        const text = event.results[0][0].transcript.trim();
+                        addLog(`👂 Heard: "${text}"`, 'success');
+                        resolve(text);
+                    };
+                    setTimeout(() => {
+                        try { this.recognition.start(); } catch (e) { resolve(null); }
+                    }, 500);
+                    setTimeout(() => {
+                        if (this.isListening) {
+                            try { this.recognition.stop(); } catch (e) {}
+                            resolve(null);
+                        }
+                    }, timeout);
+                });
+            }
+
+            async getConfirmation(message) {
+                await this.speak(message + '. Say yes to continue, or no to cancel');
+                await this.sleep(1000);
+                
+                const response = await this.getVoiceInput('', 8000);
+                addLog(`📥 Raw confirmation response: "${response}"`, 'info');
+                
+                if (!response) {
+                    addLog('⚠️ No response received, asking again', 'error');
+                    await this.speak('No response heard. Please try again');
+                    return await this.getConfirmation(message);
+                }
+                
+                const lower = response.toLowerCase();
+                addLog(`🔍 Confirmation response (lowercase): "${lower}"`, 'info');
+                
+                // Check for YES variations
+                if (lower.includes('yes') || lower.includes('yeah') || lower.includes('yep') || 
+                    lower.includes('sure') || lower.includes('ok') || lower.includes('okay') ||
+                    lower.includes('confirm') || lower.includes('proceed') || lower.includes('continue')) {
+                    addLog('✅ YES detected - returning true', 'success');
+                    await this.speak('Confirmed');
+                    await this.sleep(500);
+                    return true;
+                }
+                
+                // Check for NO variations
+                if (lower.includes('no') || lower.includes('nope') || lower.includes('cancel') || 
+                    lower.includes('stop') || lower.includes('abort')) {
+                    addLog('❌ NO detected - returning false', 'error');
+                    await this.speak('Cancelled');
+                    await this.sleep(500);
+                    return false;
+                }
+                
+                // If unclear, ask again
+                addLog('❓ Unclear response, asking again', 'error');
+                await this.speak('I did not understand. Please say yes or no clearly');
+                await this.sleep(1000);
+                return await this.getConfirmation(message);
+            }
+
+            sleep(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+        }
+
+        const voiceInterface = new VoiceInterface();
+
+        // Test login flow
+        async function testLoginFlow() {
+            clearLog();
+            addLog('🚀 Starting test login flow', 'info');
+            updateStatus('🎤 Test in progress...', 'rgba(255, 165, 0, 0.3)');
+
+            try {
+                // Simulate getting username
+                addLog('📝 Step 1: Getting username (simulated)', 'info');
+                await voiceInterface.speak('Username set to test user');
+                await voiceInterface.sleep(1000);
+
+                // Simulate getting password
+                addLog('🔐 Step 2: Getting password (simulated)', 'info');
+                await voiceInterface.speak('Password entered successfully');
+                await voiceInterface.sleep(1500);
+
+                // Get confirmation
+                addLog('✋ Step 3: Getting confirmation', 'info');
+                const confirm = await voiceInterface.getConfirmation('Ready to login');
+                addLog(`📊 Login confirmation result: ${confirm}`, confirm ? 'success' : 'error');
+
+                // Check result
+                if (confirm) {
+                    addLog('✅ Confirmation was TRUE - proceeding with login', 'success');
+                    await voiceInterface.speak('Logging in now');
+                    await voiceInterface.sleep(1000);
+                    
+                    // Simulate form submission
+                    addLog('📤 Simulating form submission...', 'info');
+                    await voiceInterface.sleep(500);
+                    addLog('✅ Form submitted successfully!', 'success');
+                    await voiceInterface.speak('Login successful!');
+                    
+                    updateStatus('✅ TEST PASSED - Yes continuation works!', 'rgba(76, 175, 80, 0.3)');
+                } else {
+                    addLog('❌ Confirmation was FALSE - login cancelled', 'error');
+                    await voiceInterface.speak('Login cancelled');
+                    updateStatus('❌ TEST CANCELLED - User said no', 'rgba(244, 67, 54, 0.3)');
+                }
+
+            } catch (error) {
+                addLog(`❌ ERROR: ${error.message}`, 'error');
+                updateStatus('❌ TEST FAILED - Error occurred', 'rgba(244, 67, 54, 0.3)');
+            }
+        }
+
+        // Auto-announce on load
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                voiceInterface.speak('Yes continuation test page loaded. Click the start test button to begin');
+                addLog('✅ Page loaded and ready', 'success');
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

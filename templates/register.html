@@ -94,8 +94,8 @@
                 registerStatus.textContent = 'Passwords do not match';
                 registerStatus.className = 'status-message status-error';
 
-                if (window.voiceInterface) {
-                    window.voiceInterface.speakText('Passwords do not match. Please check your password entries.');
+                if (window.voiceInterface && window.voiceInterface.speak) {
+                    window.voiceInterface.speak('Passwords do not match. Please check your password entries.');
                 }
                 return;
             }
@@ -126,8 +126,8 @@
                     registerStatus.className = 'status-message status-success';
 
                     // Announce success
-                    if (window.voiceInterface) {
-                        window.voiceInterface.speakText('Registration successful! You can now log in to your account.');
+                    if (window.voiceInterface && window.voiceInterface.speak) {
+                        window.voiceInterface.speak('Registration successful! You can now log in to your account.');
                     }
 
                     // Clear form
@@ -142,80 +142,30 @@
                     registerStatus.className = 'status-message status-error';
 
                     // Announce error
-                    if (window.voiceInterface) {
-                        window.voiceInterface.speakText('Registration failed. ' + result.error.message);
+                    if (window.voiceInterface && window.voiceInterface.speak) {
+                        window.voiceInterface.speak('Registration failed. ' + result.error.message);
                     }
                 }
             } catch (error) {
-                registerStatus.textContent = 'Registration failed. Please try again.';
+                console.error('Registration error:', error);
+                registerStatus.textContent = 'Registration failed due to connection error. Please try again.';
                 registerStatus.className = 'status-message status-error';
 
-                if (window.voiceInterface) {
-                    window.voiceInterface.speakText('Registration failed due to connection error. Please try again.');
+                if (window.voiceInterface && window.voiceInterface.speak) {
+                    window.voiceInterface.speak('Registration failed due to connection error. Please try again.');
                 }
             }
         });
 
-        // Voice registration functionality
+        // Voice registration functionality - Use Ctrl+Shift+F instead
         voiceRegisterBtn.addEventListener('click', async function () {
-            if (!window.voiceInterface || !window.voiceInterface.recognition) {
-                alert('Voice interface not available. Please use the form.');
-                return;
-            }
-
-            try {
-                // Get username via voice
-                const username = await window.voiceInterface.fillFormWithVoice(
-                    'username',
-                    'Please say your desired username'
-                );
-
-                if (username) {
-                    document.getElementById('username').value = username;
-                    window.voiceInterface.speakText(`Username entered: ${username}`);
-
-                    // Get email via voice
-                    const email = await window.voiceInterface.fillFormWithVoice(
-                        'email',
-                        'Please say your email address'
-                    );
-
-                    if (email) {
-                        document.getElementById('email').value = email;
-                        window.voiceInterface.speakText(`Email entered: ${email}`);
-
-                        // Get password via voice
-                        const password = await window.voiceInterface.fillFormWithVoice(
-                            'password',
-                            'Please say your desired password'
-                        );
-
-                        if (password) {
-                            document.getElementById('password').value = password;
-                            document.getElementById('confirmPassword').value = password;
-                            window.voiceInterface.speakText('Password entered. Creating your account.');
-
-                            // Submit the form
-                            registerForm.dispatchEvent(new Event('submit'));
-                        } else {
-                            window.voiceInterface.speakText('Password not provided. Please try again.');
-                        }
-                    } else {
-                        window.voiceInterface.speakText('Email not provided. Please try again.');
-                    }
-                } else {
-                    window.voiceInterface.speakText('Username not provided. Please try again.');
-                }
-            } catch (error) {
-                console.error('Voice registration error:', error);
-                window.voiceInterface.speakText('Voice registration failed. Please use the form.');
-            }
+            alert('For voice registration, press Ctrl+Shift+F on this page to use the voice form filling feature.');
         });
 
         // Announce page load
-        if (window.voiceInterface) {
+        if (window.voiceInterface && window.voiceInterface.speak) {
             setTimeout(() => {
-                window.voiceInterface.speakText('Registration page loaded. Fill in your username, email, and password to create your account.');
+                window.voiceInterface.speak('Registration page loaded. Fill in your username, email, and password to create your account.');
             }, 1000);
         }
     });

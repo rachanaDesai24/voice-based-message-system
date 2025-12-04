@@ -28,14 +28,17 @@
                 <span class="brand-icon">🎤</span>
                 <span class="brand-text">VoiceMsg</span>
             </div>
-            {% if current_user and current_user.is_authenticated %}
             <div class="nav-links">
+                <button id="voiceHelpBtn" class="nav-link voice-help-btn" title="Press for voice help (Ctrl+Shift+V)">
+                    🎙️ Voice Help
+                </button>
+                {% if current_user and current_user.is_authenticated %}
                 <a href="/dashboard" class="nav-link">Dashboard</a>
                 <a href="/compose" class="nav-link">Compose</a>
                 <a href="/inbox" class="nav-link">Inbox</a>
                 <button id="globalLogout" class="nav-link logout-btn">Logout</button>
+                {% endif %}
             </div>
-            {% endif %}
         </nav>
     </header>
 
@@ -184,6 +187,26 @@
             transform: translateY(-1px);
         }
 
+        .voice-help-btn {
+            background: rgba(102, 126, 234, 0.2);
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            animation: pulse 2s infinite;
+        }
+
+        .voice-help-btn:hover {
+            background: rgba(102, 126, 234, 0.3);
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(102, 126, 234, 0.4);
+            }
+            50% {
+                box-shadow: 0 0 0 10px rgba(102, 126, 234, 0);
+            }
+        }
+
         .logout-btn {
             background: rgba(255, 107, 107, 0.2);
             border: 1px solid rgba(255, 107, 107, 0.3);
@@ -254,9 +277,45 @@
     <script>
         // Global logout functionality
         document.addEventListener('DOMContentLoaded', function () {
+            // Voice Help Button
+            const voiceHelpBtn = document.getElementById('voiceHelpBtn');
+            if (voiceHelpBtn) {
+                voiceHelpBtn.addEventListener('click', function () {
+                    if (window.voiceInterface) {
+                        const path = window.location.pathname;
+                        let helpText = 'Voice Messaging System Help. ';
+                        
+                        helpText += 'Keyboard shortcuts: Press Control Shift V for voice commands. Press Control Shift R to start or stop recording. Press Tab to navigate between elements. ';
+                        
+                        if (path === '/') {
+                            helpText += 'You are on the home page. You can login or register to get started.';
+                        } else if (path === '/login') {
+                            helpText += 'You are on the login page. Enter your username and password to login.';
+                        } else if (path === '/register') {
+                            helpText += 'You are on the registration page. Fill in your details to create an account.';
+                        } else if (path === '/dashboard') {
+                            helpText += 'You are on the dashboard. You can compose messages, view your inbox, or check new emails.';
+                        } else if (path === '/compose') {
+                            helpText += 'You are on the compose page. Press Control Shift R to record a voice message, or type your message manually.';
+                        } else if (path === '/inbox') {
+                            helpText += 'You are on the inbox page. Use Tab to navigate through your messages.';
+                        }
+                        
+                        helpText += ' Say "help" anytime for more assistance.';
+                        
+                        window.voiceInterface.speak(helpText);
+                    }
+                });
+            }
+            
+            // Logout functionality
             const logoutBtn = document.getElementById('globalLogout');
             if (logoutBtn) {
                 logoutBtn.addEventListener('click', async function () {
+                    if (window.voiceInterface && window.voiceInterface.speak) {
+                        window.voiceInterface.speak('Logging out. Goodbye!');
+                    }
+                    
                     try {
                         const sessionToken = localStorage.getItem('session_token');
                         const response = await fetch('/api/auth/logout', {
@@ -268,7 +327,10 @@
                         });
 
                         localStorage.removeItem('session_token');
-                        window.location.href = '/';
+                        
+                        setTimeout(() => {
+                            window.location.href = '/';
+                        }, 1000);
                     } catch (error) {
                         console.error('Logout error:', error);
                         window.location.href = '/';

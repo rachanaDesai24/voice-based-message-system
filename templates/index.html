@@ -37,13 +37,17 @@
             </div>
 
             <div class="hero-actions">
-                <a href="/register" class="btn btn-primary hero-btn">
-                    <span>Get Started</span>
+                <a href="/register" class="btn btn-primary hero-btn" id="registerBtn">
+                    <span>Get Started (New User)</span>
                     <span class="btn-arrow">→</span>
                 </a>
-                <a href="/login" class="btn btn-secondary hero-btn">
-                    <span>Sign In</span>
+                <a href="/login" class="btn btn-secondary hero-btn" id="loginBtn">
+                    <span>Sign In (Existing User)</span>
                 </a>
+            </div>
+            
+            <div class="voice-instructions">
+                <p><strong>🎤 Voice Users:</strong> Press <kbd>Ctrl+Shift+V</kbd> then say <strong>"register"</strong> for new account or <strong>"login"</strong> to sign in</p>
             </div>
         </div>
 
@@ -174,6 +178,42 @@
 
     .hero-btn:hover .btn-arrow {
         transform: translateX(4px);
+    }
+
+    .voice-instructions {
+        margin-top: 2rem;
+        padding: 1.5rem;
+        background: rgba(102, 126, 234, 0.1);
+        border: 2px solid rgba(102, 126, 234, 0.3);
+        border-radius: var(--border-radius);
+        animation: pulse-border 2s infinite;
+    }
+
+    .voice-instructions p {
+        margin: 0;
+        color: var(--text-primary);
+        font-size: 1.1rem;
+        line-height: 1.6;
+    }
+
+    .voice-instructions kbd {
+        background: rgba(255, 255, 255, 0.1);
+        padding: 0.3rem 0.6rem;
+        border-radius: 4px;
+        font-family: monospace;
+        font-weight: bold;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    @keyframes pulse-border {
+        0%, 100% {
+            border-color: rgba(102, 126, 234, 0.3);
+            box-shadow: 0 0 0 0 rgba(102, 126, 234, 0.4);
+        }
+        50% {
+            border-color: rgba(102, 126, 234, 0.6);
+            box-shadow: 0 0 0 10px rgba(102, 126, 234, 0);
+        }
     }
 
     .hero-visual {
@@ -330,4 +370,21 @@
         }
     }
 </style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Enhanced home page voice guidance
+    document.addEventListener('DOMContentLoaded', function() {
+        // Wait for voice system to be ready and announce page
+        setTimeout(() => {
+            if (window.voiceInterface && window.voiceInterface.voiceActivated) {
+                // After the main announcement, provide specific guidance
+                setTimeout(() => {
+                    window.voiceInterface.speak('To get started, press Control Shift V. Then say register if you are a new user, or say login if you already have an account');
+                }, 16000); // After initial announcement (8s) + page description (8s)
+            }
+        }, 2000);
+    });
+</script>
 {% endblock %}

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice System Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .test-section {
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 10px;
+        }
+        button {
+            padding: 15px 30px;
+            font-size: 16px;
+            margin: 10px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: white;
+            color: #667eea;
+            font-weight: bold;
+        }
+        button:hover {
+            transform: scale(1.05);
+        }
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border: none;
+            font-size: 14px;
+        }
+        .result {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            min-height: 50px;
+        }
+        h2 {
+            margin-top: 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎤 Voice System Test Page</h1>
+    <p>This page tests all voice input methods. Voice system will auto-start in 1 second.</p>
+
+    <div class="test-section">
+        <h2>Test 1: Username Input</h2>
+        <button onclick="testUsername()">Test Username Voice Input</button>
+        <input type="text" id="usernameResult" placeholder="Username will appear here" readonly>
+        <div class="result" id="usernameLog">Click button and say your username (or say "spell" to spell it)</div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 2: Email Input</h2>
+        <button onclick="testEmail()">Test Email Voice Input</button>
+        <input type="text" id="emailResult" placeholder="Email will appear here" readonly>
+        <div class="result" id="emailLog">Click button and say email like "john at gmail dot com" (or say "spell")</div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 3: Password Input</h2>
+        <button onclick="testPassword()">Test Password Voice Input</button>
+        <input type="password" id="passwordResult" placeholder="Password will appear here" readonly>
+        <div class="result" id="passwordLog">Click button and say password (or say "spell" for character-by-character)</div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 4: Navigation Commands</h2>
+        <button onclick="testNavigation()">Test Voice Navigation</button>
+        <div class="result" id="navLog">Click button and say a command: login, register, compose, inbox, dashboard, help</div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 5: Complete Login Form</h2>
+        <form id="testLoginForm">
+            <label>Username:</label>
+            <input type="text" name="username" placeholder="Username">
+            <label>Password:</label>
+            <input type="password" name="password" placeholder="Password">
+            <button type="button" onclick="testLoginForm()">Fill Form by Voice</button>
+        </form>
+        <div class="result" id="loginLog">Click button to fill entire login form by voice</div>
+    </div>
+
+    <div class="test-section">
+        <h2>Keyboard Shortcuts</h2>
+        <ul>
+            <li><strong>Ctrl+Shift+V</strong> - Voice navigation commands</li>
+            <li><strong>Ctrl+Shift+F</strong> - Voice form filling</li>
+        </ul>
+    </div>
+
+    <script>
+        // Voice Interface Class (simplified for testing)
+        class VoiceInterface {
+            constructor() {
+                this.recognition = null;
+                this.synthesis = null;
+                this.isListening = false;
+                this.voiceActivated = false;
+                this.init();
+            }
+
+            init() {
+                this.initSpeechRecognition();
+                this.initSpeechSynthesis();
+            }
+
+            initSpeechRecognition() {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (SpeechRecognition) {
+                    this.recognition = new SpeechRecognition();
+                    this.recognition.continuous = false;
+                    this.recognition.interimResults = false;
+                    this.recognition.lang = 'en-US';
+                    this.recognition.onstart = () => { this.isListening = true; };
+                    this.recognition.onend = () => { this.isListening = false; };
+                }
+            }
+
+            initSpeechSynthesis() {
+                if ('speechSynthesis' in window) {
+                    this.synthesis = window.speechSynthesis;
+                }
+            }
+
+            speak(text) {
+                if (!this.synthesis) return Promise.resolve();
+                return new Promise((resolve) => {
+                    this.synthesis.cancel();
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.rate = 0.9;
+                    utterance.volume = 1;
+                    utterance.onend = () => resolve();
+                    this.synthesis.speak(utterance);
+                });
+            }
+
+            async getVoiceInput(prompt, timeout = 10000) {
+                if (!this.recognition) {
+                    alert('Voice not supported. Use Chrome or Edge browser.');
+                    return null;
+                }
+                if (prompt) await this.speak(prompt);
+                
+                return new Promise((resolve) => {
+                    this.recognition.onresult = (event) => {
+                        const text = event.results[0][0].transcript.trim();
+                        console.log('Heard:', text);
+                        resolve(text);
+                    };
+                    setTimeout(() => {
+                        try { this.recognition.start(); } catch (e) { resolve(null); }
+                    }, 500);
+                    setTimeout(() => {
+                        if (this.isListening) {
+                            try { this.recognition.stop(); } catch (e) {}
+                            resolve(null);
+                        }
+                    }, timeout);
+                });
+            }
+
+            async getUsernameByVoice() {
+                await this.speak('Say your username. Or say spell to spell it character by character');
+                await this.sleep(2000);
+                
+                const response = await this.getVoiceInput('', 8000);
+                if (!response) return null;
+                
+                if (response.toLowerCase().includes('spell')) {
+                    await this.speak('Spelling mode. Say each character one by one. Say done when finished');
+                    let username = '';
+                    
+                    for (let i = 0; i < 30; i++) {
+                        await this.sleep(1000);
+                        const char = await this.getVoiceInput('Character ' + (i + 1), 5000);
+                        if (!char) continue;
+                        const lower = char.toLowerCase().trim();
+                        if (lower === 'done' || lower === 'finish' || lower === 'complete') break;
+                        if (lower === 'underscore') username += '_';
+                        else if (lower === 'dash' || lower === 'hyphen') username += '-';
+                        else if (lower.match(/^\d$/)) username += lower;
+                        else if (lower.length === 1) username += lower;
+                        else username += char.charAt(0);
+                        await this.speak('Added');
+                    }
+                    await this.speak(`Username is ${username}`);
+                    return username;
+                } else {
+                    return response.toLowerCase().replace(/\s+/g, '');
+                }
+            }
+
+            async getEmailByVoice() {
+                await this.speak('Say your email address. For example: john at gmail dot com. Or say spell to spell it');
+                await this.sleep(2000);
+                
+                const response = await this.getVoiceInput('', 10000);
+                if (!response) return null;
+                
+                if (response.toLowerCase().includes('spell')) {
+                    await this.speak('Spelling mode. Say each character. Say done when finished');
+                    let email = '';
+                    for (let i = 0; i < 50; i++) {
+                        await this.sleep(1000);
+                        const char = await this.getVoiceInput('Character ' + (i + 1), 5000);
+                        if (!char) continue;
+                        const lower = char.toLowerCase().trim();
+                        if (lower === 'done' || lower === 'finish' || lower === 'complete') break;
+                        if (lower === 'at' || lower === 'at sign' || lower === 'at the rate') email += '@';
+                        else if (lower === 'dot' || lower === 'period') email += '.';
+                        else if (lower === 'underscore') email += '_';
+                        else if (lower === 'dash' || lower === 'hyphen') email += '-';
+                        else if (lower.match(/^\d$/)) email += lower;
+                        else if (lower.length === 1) email += lower;
+                        else email += char.charAt(0);
+                        await this.speak('Added');
+                    }
+                    await this.speak(`Email is ${email}`);
+                    return email;
+                } else {
+                    let email = response.toLowerCase();
+                    email = email.replace(/\s*at the rate\s*/gi, '@');
+                    email = email.replace(/\s+at\s+/gi, '@');
+                    email = email.replace(/\s+dot\s+/gi, '.');
+                    email = email.replace(/\s*@\s*/g, '@');
+                    email = email.replace(/\s*\.\s*/g, '.');
+                    email = email.replace(/\s+/g, '');
+                    return email;
+                }
+            }
+
+            async getPasswordByVoice() {
+                await this.speak('Say your password. You can say it normally, or say spell to spell it character by character');
+                await this.sleep(2000);
+                
+                const response = await this.getVoiceInput('', 8000);
+                if (!response) return null;
+                
+                if (response.toLowerCase().includes('spell')) {
+                    await this.speak('Spelling mode. Say each character. Say done when finished');
+                    let password = '';
+                    for (let i = 0; i < 20; i++) {
+                        await this.sleep(1000);
+                        const char = await this.getVoiceInput('Character ' + (i + 1), 5000);
+                        if (!char) continue;
+                        const lower = char.toLowerCase().trim();
+                        if (lower === 'done' || lower === 'finish' || lower === 'complete') break;
+                        if (lower === 'space') password += ' ';
+                        else if (lower === 'at' || lower === 'at sign') password += '@';
+                        else if (lower === 'dot' || lower === 'period') password += '.';
+                        else if (lower === 'underscore') password += '_';
+                        else if (lower === 'dash' || lower === 'hyphen') password += '-';
+                        else if (lower === 'exclamation' || lower === 'exclamation mark') password += '!';
+                        else if (lower === 'question' || lower === 'question mark') password += '?';
+                        else if (lower === 'hash' || lower === 'hashtag') password += '#';
+                        else if (lower === 'dollar' || lower === 'dollar sign') password += '$';
+                        else if (lower === 'percent') password += '%';
+                        else if (lower.match(/^(zero|one|two|three|four|five|six|seven|eight|nine)$/)) {
+                            const nums = {zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9};
+                            password += nums[lower];
+                        } else if (lower.match(/^\d$/)) password += lower;
+                        else if (lower.length === 1) password += lower;
+                        else password += char.charAt(0);
+                        await this.speak('Added');
+                    }
+                    await this.speak(`Password has ${password.length} characters`);
+                    return password;
+                } else {
+                    return response;
+                }
+            }
+
+            sleep(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+        }
+
+        // Initialize voice interface
+        let voiceInterface;
+        window.addEventListener('DOMContentLoaded', () => {
+            voiceInterface = new VoiceInterface();
+            setTimeout(() => {
+                voiceInterface.voiceActivated = true;
+                voiceInterface.speak('Voice system test page loaded. Click any test button to begin testing voice input methods');
+            }, 1000);
+        });
+
+        // Test functions
+        async function testUsername() {
+            document.getElementById('usernameLog').textContent = 'Listening for username...';
+            const username = await voiceInterface.getUsernameByVoice();
+            if (username) {
+                document.getElementById('usernameResult').value = username;
+                document.getElementById('usernameLog').textContent = `✅ Success! Username: ${username}`;
+            } else {
+                document.getElementById('usernameLog').textContent = '❌ No username received';
+            }
+        }
+
+        async function testEmail() {
+            document.getElementById('emailLog').textContent = 'Listening for email...';
+            const email = await voiceInterface.getEmailByVoice();
+            if (email) {
+                document.getElementById('emailResult').value = email;
+                document.getElementById('emailLog').textContent = `✅ Success! Email: ${email}`;
+            } else {
+                document.getElementById('emailLog').textContent = '❌ No email received';
+            }
+        }
+
+        async function testPassword() {
+            document.getElementById('passwordLog').textContent = 'Listening for password...';
+            const password = await voiceInterface.getPasswordByVoice();
+            if (password) {
+                document.getElementById('passwordResult').value = password;
+                document.getElementById('passwordLog').textContent = `✅ Success! Password has ${password.length} characters`;
+            } else {
+                document.getElementById('passwordLog').textContent = '❌ No password received';
+            }
+        }
+
+        async function testNavigation() {
+            document.getElementById('navLog').textContent = 'Listening for command...';
+            await voiceInterface.speak('Say a command: login, register, compose, inbox, dashboard, or help');
+            const command = await voiceInterface.getVoiceInput('', 8000);
+            if (command) {
+                document.getElementById('navLog').textContent = `✅ Heard command: "${command}"`;
+                await voiceInterface.speak(`You said: ${command}`);
+            } else {
+                document.getElementById('navLog').textContent = '❌ No command received';
+            }
+        }
+
+        async function testLoginForm() {
+            document.getElementById('loginLog').textContent = 'Starting voice login form fill...';
+            
+            const username = await voiceInterface.getUsernameByVoice();
+            if (username) {
+                document.querySelector('input[name="username"]').value = username;
+                await voiceInterface.speak(`Username set to ${username}`);
+            }
+            
+            await voiceInterface.sleep(1500);
+            
+            const password = await voiceInterface.getPasswordByVoice();
+            if (password) {
+                document.querySelector('input[name="password"]').value = password;
+                await voiceInterface.speak('Password entered successfully');
+                document.getElementById('loginLog').textContent = '✅ Form filled successfully!';
+            }
+        }
+    </script>
+</body>
+</html>

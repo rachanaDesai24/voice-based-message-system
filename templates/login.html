@@ -85,8 +85,8 @@
                     localStorage.setItem('session_token', result.session_token);
 
                     // Announce success and redirect
-                    if (window.voiceInterface) {
-                        window.voiceInterface.speakText('Login successful. Welcome to your voice messaging dashboard.');
+                    if (window.voiceInterface && window.voiceInterface.speak) {
+                        window.voiceInterface.speak('Login successful. Welcome to your voice messaging dashboard.');
                     }
 
                     setTimeout(() => {
@@ -97,66 +97,30 @@
                     loginStatus.className = 'status-message status-error';
 
                     // Announce error
-                    if (window.voiceInterface) {
-                        window.voiceInterface.speakText('Login failed. ' + result.error.message);
+                    if (window.voiceInterface && window.voiceInterface.speak) {
+                        window.voiceInterface.speak('Login failed. ' + result.error.message);
                     }
                 }
             } catch (error) {
-                loginStatus.textContent = 'Login failed. Please try again.';
+                console.error('Login error:', error);
+                loginStatus.textContent = 'Login failed due to connection error. Please try again.';
                 loginStatus.className = 'status-message status-error';
 
-                if (window.voiceInterface) {
-                    window.voiceInterface.speakText('Login failed due to connection error. Please try again.');
+                if (window.voiceInterface && window.voiceInterface.speak) {
+                    window.voiceInterface.speak('Login failed due to connection error. Please try again.');
                 }
             }
         });
 
-        // Voice login functionality
+        // Voice login functionality - Use Ctrl+Shift+F instead
         voiceLoginBtn.addEventListener('click', async function () {
-            if (!window.voiceInterface || !window.voiceInterface.recognition) {
-                alert('Voice interface not available. Please use the form.');
-                return;
-            }
-
-            try {
-                // Get username via voice
-                const username = await window.voiceInterface.fillFormWithVoice(
-                    'username',
-                    'Please say your username or email address'
-                );
-
-                if (username) {
-                    document.getElementById('username').value = username;
-                    window.voiceInterface.speakText(`Username entered: ${username}`);
-
-                    // Get password via voice
-                    const password = await window.voiceInterface.fillFormWithVoice(
-                        'password',
-                        'Please say your password'
-                    );
-
-                    if (password) {
-                        document.getElementById('password').value = password;
-                        window.voiceInterface.speakText('Password entered. Attempting to log in.');
-
-                        // Submit the form
-                        loginForm.dispatchEvent(new Event('submit'));
-                    } else {
-                        window.voiceInterface.speakText('Password not provided. Please try again.');
-                    }
-                } else {
-                    window.voiceInterface.speakText('Username not provided. Please try again.');
-                }
-            } catch (error) {
-                console.error('Voice login error:', error);
-                window.voiceInterface.speakText('Voice login failed. Please use the form.');
-            }
+            alert('For voice login, press Ctrl+Shift+F on this page to use the voice form filling feature.');
         });
 
         // Announce page load
-        if (window.voiceInterface) {
+        if (window.voiceInterface && window.voiceInterface.speak) {
             setTimeout(() => {
-                window.voiceInterface.speakText('Login page loaded. Enter your username or email and password, then press the login button.');
+                window.voiceInterface.speak('Login page loaded. Enter your username or email and password, then press the login button.');
             }, 1000);
         }
     });

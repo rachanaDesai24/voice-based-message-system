@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Voice Test</title>
+</head>
+<body style="background: #000; color: #fff; padding: 50px; font-size: 24px;">
+    <h1>Voice System Test</h1>
+    <button id="testBtn" style="padding: 20px 40px; font-size: 20px; cursor: pointer;">
+        Click to Test Voice
+    </button>
+    <p id="status"></p>
+
+    <script>
+        document.getElementById('testBtn').addEventListener('click', function() {
+            const status = document.getElementById('status');
+            
+            // Test speech synthesis
+            if ('speechSynthesis' in window) {
+                status.textContent = 'Speech synthesis available. Speaking now...';
+                
+                const utterance = new SpeechSynthesisUtterance('Hello! Voice system is working. You can hear me now.');
+                utterance.rate = 0.9;
+                utterance.pitch = 1;
+                utterance.volume = 1;
+                
+                utterance.onend = () => {
+                    status.textContent = 'Voice test complete! If you heard the message, voice is working.';
+                };
+                
+                utterance.onerror = (event) => {
+                    status.textContent = 'Error: ' + event.error;
+                };
+                
+                window.speechSynthesis.speak(utterance);
+            } else {
+                status.textContent = 'Speech synthesis NOT supported in this browser!';
+            }
+        });
+    </script>
+</body>
+</html>

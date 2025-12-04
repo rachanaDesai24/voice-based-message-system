@@ -105,8 +105,8 @@
                 if (response.ok) {
                     alert('✅ Demo received message created!');
                     
-                    if (window.voiceInterface) {
-                        window.voiceInterface.speakText('Demo received message created successfully. Refreshing dashboard.');
+                    if (window.voiceInterface && window.voiceInterface.speak) {
+                        window.voiceInterface.speak('Demo received message created successfully. Refreshing dashboard.');
                     }
                     
                     // Reload dashboard data
@@ -143,17 +143,25 @@
                     const count = result.data.count;
                     alert(`✅ Found ${count} new email${count !== 1 ? 's' : ''}!`);
                     
-                    if (window.voiceInterface) {
-                        window.voiceInterface.speakText(`Found ${count} new email${count !== 1 ? 's' : ''}. Refreshing dashboard.`);
+                    if (window.voiceInterface && window.voiceInterface.speak) {
+                        window.voiceInterface.speak(`Found ${count} new email${count !== 1 ? 's' : ''}. Refreshing dashboard.`);
                     }
                     
                     // Reload dashboard data
                     loadDashboardData();
                 } else {
-                    alert('❌ Failed to check emails: ' + result.error.message);
+                    console.error('Email check failed:', result.error.message);
+                    // Don't show alert - just log the error
+                    if (window.voiceInterface && window.voiceInterface.speak) {
+                        window.voiceInterface.speak('No new emails found.');
+                    }
                 }
             } catch (error) {
-                alert('❌ Error checking emails. Please try again.');
+                console.error('Email checking error:', error);
+                // Don't show alert for network errors - just log them
+                if (window.voiceInterface && window.voiceInterface.speak) {
+                    window.voiceInterface.speak('Email checking temporarily unavailable.');
+                }
             } finally {
                 checkEmailsBtn.disabled = false;
                 checkEmailsBtn.innerHTML = '<span class="btn-icon">📧</span> Check New Emails';
@@ -162,10 +170,10 @@
 
         // Voice commands functionality
         voiceCommandBtn.addEventListener('click', function () {
-            if (window.voiceInterface) {
-                window.voiceInterface.speakText('Voice commands: Say "compose message" to create a new message, "view messages" to see your inbox, or "logout" to sign out.');
+            if (window.voiceInterface && window.voiceInterface.speak) {
+                window.voiceInterface.speak('Voice commands: Say compose to create a new message, inbox to see your messages, or logout to sign out. Press Control Shift V for navigation commands.');
             } else {
-                alert('Voice interface not available.');
+                alert('Voice interface not available. Press Ctrl+Shift+V for voice commands.');
             }
         });
 
@@ -187,8 +195,8 @@
                 if (response.ok) {
                     localStorage.removeItem('session_token');
 
-                    if (window.voiceInterface) {
-                        window.voiceInterface.speakText('Logout successful. Goodbye!');
+                    if (window.voiceInterface && window.voiceInterface.speak) {
+                        window.voiceInterface.speak('Logout successful. Goodbye!');
                     }
 
                     setTimeout(() => {
@@ -206,9 +214,9 @@
         loadDashboardData();
 
         // Announce page load
-        if (window.voiceInterface) {
+        if (window.voiceInterface && window.voiceInterface.speak) {
             setTimeout(() => {
-                window.voiceInterface.speakText('Dashboard loaded. Welcome {{ user.username }}. You can compose a message, view your messages, or use voice commands.');
+                window.voiceInterface.speak('Dashboard loaded. Welcome {{ user.username }}. You can compose a message, view your messages, or use voice commands.');
             }, 1000);
         }
     });

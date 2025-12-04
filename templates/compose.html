@@ -125,16 +125,16 @@
                 recordingStatus.textContent = 'Recording... Speak your message now.';
                 recordingStatus.className = 'recording-status recording-active';
 
-                if (window.voiceInterface) {
-                    window.voiceInterface.speakText('Recording started. Speak your message now.');
+                if (window.voiceInterface && window.voiceInterface.speak) {
+                    window.voiceInterface.speak('Recording started. Speak your message now.');
                 }
 
             } catch (error) {
                 recordingStatus.textContent = 'Error accessing microphone. Please check permissions.';
                 recordingStatus.className = 'recording-status status-error';
 
-                if (window.voiceInterface) {
-                    window.voiceInterface.speakText('Error accessing microphone. Please check your microphone permissions.');
+                if (window.voiceInterface && window.voiceInterface.speak) {
+                    window.voiceInterface.speak('Error accessing microphone. Please check your microphone permissions.');
                 }
             }
         });
@@ -159,8 +159,8 @@
                 recordingStatus.textContent = 'Recording stopped. Converting to text...';
                 recordingStatus.className = 'recording-status status-info';
 
-                if (window.voiceInterface) {
-                    window.voiceInterface.speakText('Recording stopped. Converting your speech to text.');
+                if (window.voiceInterface && window.voiceInterface.speak) {
+                    window.voiceInterface.speak('Recording stopped. Converting your speech to text.');
                 }
             }
         });
@@ -184,8 +184,8 @@
                 const audio = new Audio(URL.createObjectURL(recordedBlob));
                 audio.play();
 
-                if (window.voiceInterface) {
-                    window.voiceInterface.speakText('Playing your recorded message.');
+                if (window.voiceInterface && window.voiceInterface.speak) {
+                    window.voiceInterface.speak('Playing your recorded message.');
                 }
             }
         });
@@ -212,15 +212,15 @@
                     recordingStatus.textContent = 'Speech converted to text successfully!';
                     recordingStatus.className = 'recording-status status-success';
 
-                    if (window.voiceInterface) {
-                        window.voiceInterface.speakText('Speech converted to text. You can now review and edit your message.');
+                    if (window.voiceInterface && window.voiceInterface.speak) {
+                        window.voiceInterface.speak('Speech converted to text. You can now review and edit your message.');
                     }
                 } else {
                     recordingStatus.textContent = 'Failed to convert speech to text: ' + result.error.message;
                     recordingStatus.className = 'recording-status status-error';
 
-                    if (window.voiceInterface) {
-                        window.voiceInterface.speakText('Failed to convert speech to text. You can type your message manually.');
+                    if (window.voiceInterface && window.voiceInterface.speak) {
+                        window.voiceInterface.speak('Failed to convert speech to text. You can type your message manually.');
                     }
                 }
             } catch (error) {
@@ -236,13 +236,19 @@
             const formData = new FormData(composeForm);
             const messageData = {
                 recipient_email: formData.get('recipient'),
-                subject: formData.get('subject'),
+                subject: formData.get('subject') || 'Voice Message',
                 content: formData.get('content')
             };
+            
+            console.log('Sending message data:', messageData);
 
             if (!messageData.recipient_email || !messageData.content) {
                 composeStatus.textContent = 'Please provide recipient email and message content.';
                 composeStatus.className = 'status-message status-error';
+                
+                if (window.voiceInterface && window.voiceInterface.speak) {
+                    window.voiceInterface.speak('Please provide recipient email and message content.');
+                }
                 return;
             }
 
@@ -251,6 +257,8 @@
                 composeStatus.className = 'status-message status-info';
 
                 const sessionToken = localStorage.getItem('session_token');
+                console.log('Session token:', sessionToken ? 'Present' : 'Missing');
+                
                 const response = await fetch('/api/messages/send-email', {
                     method: 'POST',
                     headers: {
@@ -259,6 +267,8 @@
                     },
                     body: JSON.stringify(messageData)
                 });
+                
+                console.log('Response status:', response.status);
 
                 const result = await response.json();
 
@@ -266,8 +276,8 @@
                     composeStatus.textContent = 'Message sent successfully!';
                     composeStatus.className = 'status-message status-success';
 
-                    if (window.voiceInterface) {
-                        window.voiceInterface.speakText('Message sent successfully to ' + messageData.recipient_email);
+                    if (window.voiceInterface && window.voiceInterface.speak) {
+                        window.voiceInterface.speak('Message sent successfully to ' + messageData.recipient_email);
                     }
 
                     // Clear form
@@ -280,16 +290,23 @@
                         window.location.href = '/dashboard';
                     }, 3000);
                 } else {
-                    composeStatus.textContent = 'Failed to send message: ' + result.error.message;
+                    console.error('Send message failed:', result);
+                    const errorMessage = result.error?.message || 'Unknown error occurred';
+                    composeStatus.textContent = 'Failed to send message: ' + errorMessage;
                     composeStatus.className = 'status-message status-error';
 
-                    if (window.voiceInterface) {
-                        window.voiceInterface.speakText('Failed to send message. ' + result.error.message);
+                    if (window.voiceInterface && window.voiceInterface.speak) {
+                        window.voiceInterface.speak('Failed to send message. ' + errorMessage);
                     }
                 }
             } catch (error) {
-                composeStatus.textContent = 'Error sending message. Please try again.';
+                console.error('Compose error:', error);
+                composeStatus.textContent = 'Error sending message. Please check your internet connection and try again.';
                 composeStatus.className = 'status-message status-error';
+                
+                if (window.voiceInterface && window.voiceInterface.speak) {
+                    window.voiceInterface.speak('Error sending message. Please try again.');
+                }
             }
         });
 
@@ -329,31 +346,31 @@
                     composeStatus.textContent = 'Draft saved successfully!';
                     composeStatus.className = 'status-message status-success';
 
-                    if (window.voiceInterface) {
-                        window.voiceInterface.speakText('Draft saved successfully. You can continue editing or send it later.');
+                    if (window.voiceInterface && window.voiceInterface.speak) {
+                        window.voiceInterface.speak('Draft saved successfully. You can continue editing or send it later.');
                     }
                 } else {
                     composeStatus.textContent = 'Failed to save draft: ' + result.error.message;
                     composeStatus.className = 'status-message status-error';
 
-                    if (window.voiceInterface) {
-                        window.voiceInterface.speakText('Failed to save draft. ' + result.error.message);
+                    if (window.voiceInterface && window.voiceInterface.speak) {
+                        window.voiceInterface.speak('Failed to save draft. ' + result.error.message);
                     }
                 }
             } catch (error) {
                 composeStatus.textContent = 'Error saving draft. Please try again.';
                 composeStatus.className = 'status-message status-error';
 
-                if (window.voiceInterface) {
-                    window.voiceInterface.speakText('Error saving draft. Please try again.');
+                if (window.voiceInterface && window.voiceInterface.speak) {
+                    window.voiceInterface.speak('Error saving draft. Please try again.');
                 }
             }
         });
 
         // Announce page load
-        if (window.voiceInterface) {
+        if (window.voiceInterface && window.voiceInterface.speak) {
             setTimeout(() => {
-                window.voiceInterface.speakText('Compose message page loaded. Enter recipient email, then record your voice message or type your message.');
+                window.voiceInterface.speak('Compose message page loaded. Enter recipient email, then record your voice message or type your message.');
             }, 1000);
         }
     });

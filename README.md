@@ -12,9 +12,12 @@ A comprehensive web application designed specifically for visually impaired user
 - **User Authentication**: Secure login and registration system
 
 ### ♿ Accessibility Features
+- **Auto-Start Voice System**: Voice guidance starts automatically - no button clicks needed!
 - **Full Keyboard Navigation**: Complete interface accessible via keyboard
 - **Screen Reader Support**: ARIA labels and semantic HTML structure
-- **Voice Commands**: Navigate and control the application using voice
+- **Voice Commands**: Navigate and control the application using voice (Ctrl+Shift+V)
+- **Voice Form Filling**: Fill all forms by voice including passwords (Ctrl+Shift+F)
+- **Character-by-Character Spelling**: Spell usernames, emails, and passwords for accuracy
 - **High Contrast UI**: Modern dark theme with excellent visibility
 - **Audio Feedback**: Comprehensive audio cues for all interactions
 
@@ -164,29 +167,61 @@ Voice-Based-Message-System/
 
 ### For Visually Impaired Users
 
-1. **Navigation**
-   - Use `Tab` and `Shift+Tab` to navigate between elements
-   - Press `Enter` or `Space` to activate buttons
-   - Use arrow keys in lists and menus
+#### 🎤 Voice System (Auto-Starts!)
+The voice system activates automatically when you open any page - no button clicks needed!
 
-2. **Voice Commands**
-   - Say "start recording" to begin voice input
-   - Say "stop recording" to end voice input
-   - Say "send message" to send the current message
-   - Say "go to inbox" to view received messages
+**Keyboard Shortcuts:**
+- **Ctrl+Shift+V** - Voice navigation commands (login, register, compose, inbox, dashboard, help)
+- **Ctrl+Shift+F** - Voice form filling (automatically fills login, register, compose forms)
 
-3. **Composing Messages**
-   - Navigate to the compose page
-   - Click the microphone button or use voice command
-   - Speak your message clearly
-   - Review the transcribed text (read aloud automatically)
-   - Add recipient email address
-   - Send the message
+**Voice Input Methods:**
+1. **Normal Mode**: Say text naturally
+   - Username: "john123"
+   - Email: "john at gmail dot com"
+   - Password: "mypassword"
 
-4. **Managing Messages**
-   - View sent messages in the inbox
-   - Listen to message content with text-to-speech
-   - Save drafts for later editing
+2. **Spelling Mode**: Say "spell" then spell character-by-character
+   - More accurate for passwords and complex inputs
+   - Say each character: "j", "o", "h", "n", "1", "2", "3"
+   - Say "done" when finished
+
+**Special Words for Spelling:**
+- "at" or "at sign" → @
+- "dot" or "period" → .
+- "underscore" → _
+- "dash" or "hyphen" → -
+- "exclamation" → !
+- "hash" → #
+- "dollar" → $
+
+#### 📝 Example: Voice Login
+1. Open login page (voice announces page automatically)
+2. Press **Ctrl+Shift+F**
+3. Say your username (or say "spell" to spell it)
+4. Say your password (or say "spell" for character-by-character)
+5. Say "yes" to confirm
+6. Done! You're logged in!
+
+#### 🔍 Navigation
+- Use `Tab` and `Shift+Tab` to navigate between elements
+- Press `Enter` or `Space` to activate buttons
+- Use arrow keys in lists and menus
+- Press **Ctrl+Shift+V** for voice navigation commands
+
+#### ✉️ Composing Messages
+1. Press **Ctrl+Shift+V** and say "compose"
+2. Press **Ctrl+Shift+F** to fill form by voice
+3. Say recipient email (e.g., "jane at yahoo dot com")
+4. Say subject
+5. Say your message (you have 15 seconds)
+6. Say "yes" to send
+
+#### 📥 Managing Messages
+- View sent and received messages in inbox
+- Listen to message content with text-to-speech
+- Navigate with Tab key or voice commands
+
+**For detailed voice instructions, see:** `COMPLETE_VOICE_GUIDE.md` and `VOICE_QUICK_REFERENCE.md`
 
 ## 🧪 Testing
 

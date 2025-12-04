@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Confirmation - Voice System</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .test-section {
+            background: rgba(255,255,255,0.1);
+            padding: 30px;
+            margin: 20px 0;
+            border-radius: 10px;
+        }
+        button {
+            padding: 20px 40px;
+            font-size: 18px;
+            margin: 10px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: white;
+            color: #667eea;
+            font-weight: bold;
+        }
+        button:hover {
+            transform: scale(1.05);
+        }
+        .result {
+            background: rgba(0,0,0,0.3);
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 5px;
+            min-height: 60px;
+            font-size: 18px;
+        }
+        h1 {
+            text-align: center;
+        }
+        .instructions {
+            background: rgba(255,255,255,0.2);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        .instructions h3 {
+            margin-top: 0;
+        }
+        .instructions ul {
+            line-height: 2;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎤 Test Voice Confirmation System</h1>
+    
+    <div class="instructions">
+        <h3>How to Test:</h3>
+        <ul>
+            <li>Click the test button below</li>
+            <li>Wait for the voice prompt</li>
+            <li>Try saying different variations:</li>
+            <ul>
+                <li><strong>YES:</strong> "yes", "yeah", "yep", "sure", "ok", "okay", "confirm", "proceed"</li>
+                <li><strong>NO:</strong> "no", "nope", "cancel", "stop", "abort"</li>
+            </ul>
+            <li>The system will tell you what it heard and the result</li>
+        </ul>
+    </div>
+
+    <div class="test-section">
+        <h2>Test Confirmation Recognition</h2>
+        <button onclick="testConfirmation()">🎤 Test Confirmation</button>
+        <div class="result" id="result">Click the button to start testing...</div>
+    </div>
+
+    <script>
+        // Voice Interface Class
+        class VoiceInterface {
+            constructor() {
+                this.recognition = null;
+                this.synthesis = null;
+                this.isListening = false;
+                this.init();
+            }
+
+            init() {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (SpeechRecognition) {
+                    this.recognition = new SpeechRecognition();
+                    this.recognition.continuous = false;
+                    this.recognition.interimResults = false;
+                    this.recognition.lang = 'en-US';
+                    this.recognition.onstart = () => { this.isListening = true; };
+                    this.recognition.onend = () => { this.isListening = false; };
+                }
+                if ('speechSynthesis' in window) {
+                    this.synthesis = window.speechSynthesis;
+                }
+            }
+
+            speak(text) {
+                if (!this.synthesis) return Promise.resolve();
+                return new Promise((resolve) => {
+                    this.synthesis.cancel();
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.rate = 0.9;
+                    utterance.volume = 1;
+                    utterance.onend = () => resolve();
+                    this.synthesis.speak(utterance);
+                });
+            }
+
+            async getVoiceInput(prompt, timeout = 10000) {
+                if (!this.recognition) {
+                    alert('Voice not supported. Use Chrome or Edge browser.');
+                    return null;
+                }
+                if (prompt) await this.speak(prompt);
+                
+                return new Promise((resolve) => {
+                    this.recognition.onresult = (event) => {
+                        const text = event.results[0][0].transcript.trim();
+                        console.log('Heard:', text);
+                        resolve(text);
+                    };
+                    setTimeout(() => {
+                        try { this.recognition.start(); } catch (e) { resolve(null); }
+                    }, 500);
+                    setTimeout(() => {
+                        if (this.isListening) {
+                            try { this.recognition.stop(); } catch (e) {}
+                            resolve(null);
+                        }
+                    }, timeout);
+                });
+            }
+
+            async getConfirmation(message) {
+                await this.speak(message + '. Say yes to continue, or no to cancel');
+                await this.sleep(1000);
+                
+                const response = await this.getVoiceInput('', 8000);
+                if (!response) {
+                    await this.speak('No response heard. Please try again');
+                    return await this.getConfirmation(message);
+                }
+                
+                const lower = response.toLowerCase();
+                console.log('Confirmation response:', lower);
+                
+                // Check for YES variations
+                if (lower.includes('yes') || lower.includes('yeah') || lower.includes('yep') || 
+                    lower.includes('sure') || lower.includes('ok') || lower.includes('okay') ||
+                    lower.includes('confirm') || lower.includes('proceed') || lower.includes('continue')) {
+                    return true;
+                }
+                
+                // Check for NO variations
+                if (lower.includes('no') || lower.includes('nope') || lower.includes('cancel') || 
+                    lower.includes('stop') || lower.includes('abort')) {
+                    return false;
+                }
+                
+                // If unclear, ask again
+                await this.speak('I did not understand. Please say yes or no clearly');
+                await this.sleep(1000);
+                return await this.getConfirmation(message);
+            }
+
+            sleep(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+        }
+
+        // Initialize
+        const voiceInterface = new VoiceInterface();
+        
+        // Test function
+        async function testConfirmation() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = 'Listening for your response...';
+            resultDiv.style.background = 'rgba(255, 165, 0, 0.3)';
+            
+            try {
+                const result = await voiceInterface.getConfirmation('Test confirmation');
+                
+                if (result) {
+                    resultDiv.textContent = '✅ SUCCESS! You said YES (or a variation)';
+                    resultDiv.style.background = 'rgba(0, 255, 0, 0.3)';
+                    await voiceInterface.speak('Confirmation successful. You said yes');
+                } else {
+                    resultDiv.textContent = '❌ CANCELLED! You said NO (or a variation)';
+                    resultDiv.style.background = 'rgba(255, 0, 0, 0.3)';
+                    await voiceInterface.speak('Confirmation cancelled. You said no');
+                }
+            } catch (error) {
+                resultDiv.textContent = '⚠️ ERROR: ' + error.message;
+                resultDiv.style.background = 'rgba(255, 0, 0, 0.5)';
+            }
+        }
+
+        // Auto-announce on load
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                voiceInterface.speak('Confirmation test page loaded. Click the test button to try different yes and no variations');
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

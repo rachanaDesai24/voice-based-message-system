@@ -1,25 +1,20 @@
-// Voice Interface Manager for Voice Messaging System
-// Full implementation with Web Speech API and MediaRecorder
+// Complete Voice-Only System for Blind Users
+// No typing required - everything by voice
 
 class VoiceInterface {
     constructor() {
         this.recognition = null;
         this.synthesis = null;
-        this.mediaRecorder = null;
-        this.audioChunks = [];
         this.isListening = false;
         this.isRecording = false;
-        this.currentStream = null;
+        this.voiceActivated = false;
 
         this.init();
     }
 
     init() {
-        // Initialize Web Speech API
         this.initSpeechRecognition();
         this.initSpeechSynthesis();
-
-        // Add global voice commands
         this.setupGlobalCommands();
     }
 
@@ -34,304 +29,573 @@ class VoiceInterface {
 
             this.recognition.onstart = () => {
                 this.isListening = true;
-                console.log('Voice recognition started');
+                console.log('Listening...');
             };
 
             this.recognition.onend = () => {
                 this.isListening = false;
-                console.log('Voice recognition ended');
             };
 
             this.recognition.onerror = (event) => {
-                console.error('Speech recognition error:', event.error);
+                console.error('Recognition error:', event.error);
                 this.isListening = false;
             };
-
-            console.log('Speech recognition initialized');
-        } else {
-            console.warn('Speech recognition not supported in this browser');
         }
     }
 
     initSpeechSynthesis() {
         if ('speechSynthesis' in window) {
             this.synthesis = window.speechSynthesis;
-            console.log('Speech synthesis initialized');
-        } else {
-            console.warn('Speech synthesis not supported in this browser');
         }
     }
 
     setupGlobalCommands() {
-        // Add keyboard shortcuts for accessibility
         document.addEventListener('keydown', (e) => {
-            // Ctrl + Shift + V for voice commands
             if (e.ctrlKey && e.shiftKey && e.key === 'V') {
                 e.preventDefault();
                 this.startVoiceCommand();
             }
-
-            // Ctrl + Shift + R for recording
-            if (e.ctrlKey && e.shiftKey && e.key === 'R') {
+            if (e.ctrlKey && e.shiftKey && e.key === 'F') {
                 e.preventDefault();
-                if (this.isRecording) {
-                    this.stopRecording();
-                } else {
-                    this.startRecording();
-                }
+                this.startVoiceFormFilling();
             }
         });
     }
 
-    speakText(text, options = {}) {
-        if (!this.synthesis) {
-            console.warn('Speech synthesis not available');
-            return Promise.reject('Speech synthesis not available');
-        }
+    speak(text) {
+        if (!this.synthesis) return Promise.resolve();
 
-        return new Promise((resolve, reject) => {
-            // Cancel any ongoing speech
+        return new Promise((resolve) => {
             this.synthesis.cancel();
-
             const utterance = new SpeechSynthesisUtterance(text);
-
-            // Set voice properties
-            utterance.rate = options.rate || 1;
-            utterance.pitch = options.pitch || 1;
-            utterance.volume = options.volume || 1;
-
-            // Try to use a female voice for better accessibility
-            const voices = this.synthesis.getVoices();
-            const femaleVoice = voices.find(voice =>
-                voice.name.toLowerCase().includes('female') ||
-                voice.name.toLowerCase().includes('woman') ||
-                voice.name.toLowerCase().includes('zira') ||
-                voice.name.toLowerCase().includes('hazel')
-            );
-
-            if (femaleVoice) {
-                utterance.voice = femaleVoice;
-            }
-
+            utterance.rate = 0.9;
+            utterance.volume = 1;
             utterance.onend = () => resolve();
-            utterance.onerror = (event) => reject(event.error);
-
             this.synthesis.speak(utterance);
         });
     }
 
-    startVoiceCommand() {
-        if (!this.recognition || this.isListening) {
-            return;
-        }
-
-        this.speakText('Listening for voice command. Say login, register, compose, inbox, or help.');
-
-        this.recognition.onresult = (event) => {
-            const command = event.results[0][0].transcript.toLowerCase().trim();
-            console.log('Voice command received:', command);
-
-            this.processVoiceCommand(command);
-        };
-
-        setTimeout(() => {
-            this.recognition.start();
-        }, 2000); // Wait for speech to finish
+    processEmailInput(text) {
+        let email = text.toLowerCase();
+        email = email.replace(/\s*at the rate\s*/gi, '@');
+        email = email.replace(/\s+at\s+/gi, '@');
+        email = email.replace(/\s+dot\s+/gi, '.');
+        email = email.replace(/\s*@\s*/g, '@');
+        email = email.replace(/\s*\.\s*/g, '.');
+        email = email.replace(/\s+/g, '');
+        return email;
     }
 
-    processVoiceCommand(command) {
-        if (command.includes('login') || command.includes('sign in')) {
-            this.speakText('Navigating to login page');
-            setTimeout(() => window.location.href = '/login', 1000);
-        } else if (command.includes('register') || command.includes('sign up')) {
-            this.speakText('Navigating to registration page');
-            setTimeout(() => window.location.href = '/register', 1000);
-        } else if (command.includes('compose') || command.includes('new message')) {
-            this.speakText('Navigating to compose message');
-            setTimeout(() => window.location.href = '/compose', 1000);
-        } else if (command.includes('inbox') || command.includes('messages')) {
-            this.speakText('Navigating to inbox');
-            setTimeout(() => window.location.href = '/inbox', 1000);
-        } else if (command.includes('dashboard') || command.includes('home')) {
-            this.speakText('Navigating to dashboard');
-            setTimeout(() => window.location.href = '/dashboard', 1000);
-        } else if (command.includes('help')) {
-            this.speakText('Available commands: login, register, compose, inbox, dashboard. Press Control Shift V for voice commands, or Control Shift R to start recording.');
-        } else {
-            this.speakText('Command not recognized. Say help for available commands.');
-        }
+    processUsernameInput(text) {
+        return text.toLowerCase().replace(/\s+/g, '');
     }
 
-    async startRecording() {
-        if (this.isRecording) {
-            console.log('Already recording');
-            return;
-        }
-
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({
-                audio: {
-                    echoCancellation: true,
-                    noiseSuppression: true,
-                    sampleRate: 44100
-                }
-            });
-
-            this.currentStream = stream;
-            this.mediaRecorder = new MediaRecorder(stream, {
-                mimeType: 'audio/webm;codecs=opus'
-            });
-
-            this.audioChunks = [];
-
-            this.mediaRecorder.ondataavailable = (event) => {
-                if (event.data.size > 0) {
-                    this.audioChunks.push(event.data);
-                }
-            };
-
-            this.mediaRecorder.onstop = () => {
-                const audioBlob = new Blob(this.audioChunks, { type: 'audio/webm' });
-                this.handleRecordingComplete(audioBlob);
-            };
-
-            this.mediaRecorder.start();
-            this.isRecording = true;
-
-            console.log('Recording started');
-            this.speakText('Recording started. Speak your message now.');
-
-            return true;
-        } catch (error) {
-            console.error('Error starting recording:', error);
-            this.speakText('Error accessing microphone. Please check your microphone permissions.');
-            return false;
-        }
-    }
-
-    stopRecording() {
-        if (!this.isRecording || !this.mediaRecorder) {
-            console.log('Not currently recording');
-            return;
-        }
-
-        this.mediaRecorder.stop();
-        this.isRecording = false;
-
-        // Stop all tracks
-        if (this.currentStream) {
-            this.currentStream.getTracks().forEach(track => track.stop());
-            this.currentStream = null;
-        }
-
-        console.log('Recording stopped');
-        this.speakText('Recording stopped. Converting speech to text.');
-    }
-
-    async handleRecordingComplete(audioBlob) {
-        // Trigger custom event for other components to handle
-        const event = new CustomEvent('voiceRecordingComplete', {
-            detail: { audioBlob }
-        });
-        document.dispatchEvent(event);
-
-        // If we're on the compose page, automatically convert to text
-        if (window.location.pathname === '/compose') {
-            await this.convertAudioToText(audioBlob);
-        }
-    }
-
-    async convertAudioToText(audioBlob) {
-        try {
-            const formData = new FormData();
-            formData.append('audio', audioBlob, 'recording.webm');
-
-            const sessionToken = localStorage.getItem('session_token');
-            if (!sessionToken) {
-                this.speakText('Please log in to use speech recognition.');
-                return;
-            }
-
-            this.speakText('Converting speech to text. Please wait.');
-
-            const response = await fetch('/api/speech/recognize', {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${sessionToken}`
-                },
-                body: formData
-            });
-
-            const result = await response.json();
-
-            if (response.ok) {
-                // Fill in the message content if we're on compose page
-                const messageContent = document.getElementById('messageContent');
-                if (messageContent) {
-                    messageContent.value = result.text;
-                    messageContent.focus();
-                }
-
-                this.speakText(`Speech converted successfully. The text is: ${result.text}`);
-
-                // Trigger custom event
-                const event = new CustomEvent('speechToTextComplete', {
-                    detail: { text: result.text, confidence: result.confidence }
-                });
-                document.dispatchEvent(event);
-
-            } else {
-                console.error('Speech recognition failed:', result.error);
-                this.speakText(`Speech recognition failed: ${result.error.message}`);
-            }
-        } catch (error) {
-            console.error('Error converting speech to text:', error);
-            this.speakText('Error converting speech to text. Please try again.');
-        }
-    }
-
-    // Voice-enabled form filling
-    async fillFormWithVoice(fieldName, prompt) {
+    async getVoiceInput(prompt, timeout = 10000) {
         if (!this.recognition) {
-            this.speakText('Voice input not available');
+            alert('Voice not supported. Use Chrome or Edge browser.');
             return null;
         }
 
-        return new Promise((resolve) => {
-            this.speakText(prompt);
+        if (prompt) {
+            await this.speak(prompt);
+        }
 
+        return new Promise((resolve) => {
             this.recognition.onresult = (event) => {
                 const text = event.results[0][0].transcript.trim();
+                console.log('Heard:', text);
                 resolve(text);
             };
 
             setTimeout(() => {
-                this.recognition.start();
-            }, 2000);
+                try {
+                    this.recognition.start();
+                } catch (e) {
+                    console.error(e);
+                    resolve(null);
+                }
+            }, 500);
+
+            setTimeout(() => {
+                if (this.isListening) {
+                    try { this.recognition.stop(); } catch (e) {}
+                    resolve(null);
+                }
+            }, timeout);
         });
     }
 
-    // Check if voice features are available
-    isVoiceAvailable() {
-        return {
-            speechRecognition: !!this.recognition,
-            speechSynthesis: !!this.synthesis,
-            mediaRecorder: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
-        };
+    // Enhanced confirmation method - more flexible
+    async getConfirmation(message) {
+        await this.speak(message + '. Say yes to continue, or no to cancel');
+        await this.sleep(1000);
+        
+        const response = await this.getVoiceInput('', 8000);
+        console.log('Raw confirmation response:', response);
+        
+        if (!response) {
+            console.log('No response received, asking again');
+            await this.speak('No response heard. Please try again');
+            return await this.getConfirmation(message);
+        }
+        
+        const lower = response.toLowerCase();
+        console.log('Confirmation response (lowercase):', lower);
+        
+        // Check for YES variations
+        if (lower.includes('yes') || lower.includes('yeah') || lower.includes('yep') || 
+            lower.includes('sure') || lower.includes('ok') || lower.includes('okay') ||
+            lower.includes('confirm') || lower.includes('proceed') || lower.includes('continue')) {
+            console.log('YES detected - returning true');
+            await this.speak('Confirmed');
+            await this.sleep(500);
+            return true;
+        }
+        
+        // Check for NO variations
+        if (lower.includes('no') || lower.includes('nope') || lower.includes('cancel') || 
+            lower.includes('stop') || lower.includes('abort')) {
+            console.log('NO detected - returning false');
+            await this.speak('Cancelled');
+            await this.sleep(500);
+            return false;
+        }
+        
+        // If unclear, ask again
+        console.log('Unclear response, asking again');
+        await this.speak('I did not understand. Please say yes or no clearly');
+        await this.sleep(1000);
+        return await this.getConfirmation(message);
+    }
+
+    // Enhanced password input with character-by-character option
+    async getPasswordByVoice() {
+        await this.speak('Say your password. You can say it normally, or say spell to spell it character by character');
+        await this.sleep(2000);
+        
+        const response = await this.getVoiceInput('', 8000);
+        if (!response) return null;
+        
+        if (response.toLowerCase().includes('spell')) {
+            await this.speak('Spelling mode. Say each character one by one. Say done when finished');
+            let password = '';
+            
+            for (let i = 0; i < 20; i++) {
+                await this.sleep(1000);
+                const char = await this.getVoiceInput('Character ' + (i + 1), 5000);
+                
+                if (!char) continue;
+                
+                const lower = char.toLowerCase().trim();
+                
+                if (lower === 'done' || lower === 'finish' || lower === 'complete') {
+                    break;
+                }
+                
+                // Handle special characters
+                if (lower === 'space') password += ' ';
+                else if (lower === 'at' || lower === 'at sign') password += '@';
+                else if (lower === 'dot' || lower === 'period') password += '.';
+                else if (lower === 'underscore') password += '_';
+                else if (lower === 'dash' || lower === 'hyphen') password += '-';
+                else if (lower === 'exclamation' || lower === 'exclamation mark') password += '!';
+                else if (lower === 'question' || lower === 'question mark') password += '?';
+                else if (lower === 'hash' || lower === 'hashtag') password += '#';
+                else if (lower === 'dollar' || lower === 'dollar sign') password += '$';
+                else if (lower === 'percent') password += '%';
+                else if (lower.match(/^(zero|one|two|three|four|five|six|seven|eight|nine)$/)) {
+                    const nums = {zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9};
+                    password += nums[lower];
+                } else if (lower.match(/^\d$/)) {
+                    password += lower;
+                } else if (lower.length === 1) {
+                    password += lower;
+                } else {
+                    password += char.charAt(0);
+                }
+                
+                await this.speak('Added');
+            }
+            
+            await this.speak(`Password has ${password.length} characters`);
+            return password;
+        } else {
+            return response;
+        }
+    }
+
+    // Enhanced email input with better formatting
+    async getEmailByVoice() {
+        await this.speak('Say your email address. For example: john at gmail dot com. Or say spell to spell it character by character');
+        await this.sleep(2000);
+        
+        const response = await this.getVoiceInput('', 10000);
+        if (!response) return null;
+        
+        if (response.toLowerCase().includes('spell')) {
+            await this.speak('Spelling mode. Say each character one by one. Say done when finished');
+            let email = '';
+            
+            for (let i = 0; i < 50; i++) {
+                await this.sleep(1000);
+                const char = await this.getVoiceInput('Character ' + (i + 1), 5000);
+                
+                if (!char) continue;
+                
+                const lower = char.toLowerCase().trim();
+                
+                if (lower === 'done' || lower === 'finish' || lower === 'complete') {
+                    break;
+                }
+                
+                if (lower === 'at' || lower === 'at sign' || lower === 'at the rate') email += '@';
+                else if (lower === 'dot' || lower === 'period') email += '.';
+                else if (lower === 'underscore') email += '_';
+                else if (lower === 'dash' || lower === 'hyphen') email += '-';
+                else if (lower.match(/^\d$/)) email += lower;
+                else if (lower.length === 1) email += lower;
+                else email += char.charAt(0);
+                
+                await this.speak('Added');
+            }
+            
+            await this.speak(`Email is ${email}`);
+            return email;
+        } else {
+            return this.processEmailInput(response);
+        }
+    }
+
+    // Enhanced username input
+    async getUsernameByVoice() {
+        await this.speak('Say your username. Or say spell to spell it character by character');
+        await this.sleep(2000);
+        
+        const response = await this.getVoiceInput('', 8000);
+        if (!response) return null;
+        
+        if (response.toLowerCase().includes('spell')) {
+            await this.speak('Spelling mode. Say each character one by one. Say done when finished');
+            let username = '';
+            
+            for (let i = 0; i < 30; i++) {
+                await this.sleep(1000);
+                const char = await this.getVoiceInput('Character ' + (i + 1), 5000);
+                
+                if (!char) continue;
+                
+                const lower = char.toLowerCase().trim();
+                
+                if (lower === 'done' || lower === 'finish' || lower === 'complete') {
+                    break;
+                }
+                
+                if (lower === 'underscore') username += '_';
+                else if (lower === 'dash' || lower === 'hyphen') username += '-';
+                else if (lower.match(/^\d$/)) username += lower;
+                else if (lower.length === 1) username += lower;
+                else username += char.charAt(0);
+                
+                await this.speak('Added');
+            }
+            
+            await this.speak(`Username is ${username}`);
+            return username;
+        } else {
+            return this.processUsernameInput(response);
+        }
+    }
+
+    async startVoiceCommand() {
+        await this.speak('Listening for command. Say: login, register, compose, inbox, dashboard, or help');
+        
+        const command = await this.getVoiceInput('');
+        if (!command) return;
+
+        const cmd = command.toLowerCase();
+        
+        if (cmd.includes('login')) {
+            await this.speak('Going to login');
+            setTimeout(() => window.location.href = '/login', 1000);
+        } else if (cmd.includes('register')) {
+            await this.speak('Going to register');
+            setTimeout(() => window.location.href = '/register', 1000);
+        } else if (cmd.includes('compose')) {
+            await this.speak('Going to compose');
+            setTimeout(() => window.location.href = '/compose', 1000);
+        } else if (cmd.includes('inbox')) {
+            await this.speak('Going to inbox');
+            setTimeout(() => window.location.href = '/inbox', 1000);
+        } else if (cmd.includes('dashboard')) {
+            await this.speak('Going to dashboard');
+            setTimeout(() => window.location.href = '/dashboard', 1000);
+        } else if (cmd.includes('help')) {
+            await this.speak('Commands: login, register, compose, inbox, dashboard. Press Control Shift V for commands. Press Control Shift F to fill forms by voice');
+        } else {
+            await this.speak('Not recognized. Say help for commands');
+        }
+    }
+
+    async startVoiceFormFilling() {
+        const path = window.location.pathname;
+        
+        if (path === '/login') {
+            await this.voiceLogin();
+        } else if (path === '/register') {
+            await this.voiceRegister();
+        } else if (path === '/compose') {
+            await this.voiceCompose();
+        }
+    }
+
+    async voiceLogin() {
+        await this.speak('Voice login. I will ask for username and password');
+        await this.sleep(2000);
+        
+        const username = await this.getUsernameByVoice();
+        if (!username) {
+            await this.speak('Username not provided. Cancelling');
+            return;
+        }
+        
+        const usernameField = document.querySelector('input[name="username"]');
+        if (usernameField) {
+            usernameField.value = username;
+            await this.speak(`Username set to: ${username}`);
+        }
+        
+        await this.sleep(1500);
+        
+        const password = await this.getPasswordByVoice();
+        if (!password) {
+            await this.speak('Password not provided. Cancelling');
+            return;
+        }
+        
+        const passwordField = document.querySelector('input[name="password"]');
+        if (passwordField) {
+            passwordField.value = password;
+            await this.speak('Password entered successfully');
+        }
+        
+        await this.sleep(1500);
+        
+        const confirm = await this.getConfirmation('Ready to login');
+        console.log('Login confirmation result:', confirm);
+        
+        if (confirm) {
+            await this.speak('Logging in now');
+            await this.sleep(500);
+            
+            // Find the submit button and click it
+            const submitBtn = document.querySelector('#loginBtn') || 
+                             document.querySelector('button[type="submit"]') ||
+                             document.querySelector('.btn-primary');
+            
+            console.log('Login button found:', submitBtn);
+            
+            if (submitBtn) {
+                // Click the button to trigger form submission
+                submitBtn.click();
+                console.log('Login button clicked');
+            } else {
+                await this.speak('Error: Could not find login button');
+                console.error('Login button not found');
+            }
+        } else {
+            await this.speak('Login cancelled');
+        }
+    }
+
+    async voiceRegister() {
+        await this.speak('Voice registration. I will ask for username, email, and password');
+        await this.sleep(2000);
+        
+        const username = await this.getUsernameByVoice();
+        if (!username) {
+            await this.speak('Username not provided. Cancelling');
+            return;
+        }
+        
+        const usernameField = document.querySelector('input[name="username"]');
+        if (usernameField) {
+            usernameField.value = username;
+            await this.speak(`Username set to: ${username}`);
+        }
+        
+        await this.sleep(1500);
+        
+        const email = await this.getEmailByVoice();
+        if (!email) {
+            await this.speak('Email not provided. Cancelling');
+            return;
+        }
+        
+        const emailField = document.querySelector('input[name="email"]');
+        if (emailField) {
+            emailField.value = email;
+            await this.speak(`Email set to: ${email}`);
+        }
+        
+        await this.sleep(1500);
+        
+        const password = await this.getPasswordByVoice();
+        if (!password) {
+            await this.speak('Password not provided. Cancelling');
+            return;
+        }
+        
+        const passwordField = document.querySelector('input[name="password"]');
+        const confirmField = document.querySelector('input[name="confirmPassword"]');
+        if (passwordField) {
+            passwordField.value = password;
+            if (confirmField) confirmField.value = password;
+            await this.speak('Password entered successfully');
+        }
+        
+        await this.sleep(1500);
+        
+        const confirm = await this.getConfirmation('Ready to register');
+        console.log('Register confirmation result:', confirm);
+        
+        if (confirm) {
+            await this.speak('Registering your account now');
+            await this.sleep(500);
+            
+            // Find the submit button and click it
+            const submitBtn = document.querySelector('#registerBtn') || 
+                             document.querySelector('button[type="submit"]') ||
+                             document.querySelector('.btn-primary');
+            
+            console.log('Register button found:', submitBtn);
+            
+            if (submitBtn) {
+                // Click the button to trigger form submission
+                submitBtn.click();
+                console.log('Register button clicked');
+            } else {
+                await this.speak('Error: Could not find register button');
+                console.error('Register button not found');
+            }
+        } else {
+            await this.speak('Registration cancelled');
+        }
+    }
+
+    async voiceCompose() {
+        await this.speak('Voice compose. I will ask for recipient, subject, and message');
+        await this.sleep(2000);
+        
+        const recipient = await this.getEmailByVoice();
+        if (!recipient) {
+            await this.speak('Recipient not provided. Cancelling');
+            return;
+        }
+        
+        const recipientField = document.querySelector('input[name="recipient"]');
+        if (recipientField) {
+            recipientField.value = recipient;
+            await this.speak(`Recipient set to: ${recipient}`);
+        }
+        
+        await this.sleep(1500);
+        
+        const subject = await this.getVoiceInput('Say message subject', 10000);
+        if (!subject) {
+            await this.speak('Subject not provided. Cancelling');
+            return;
+        }
+        
+        const subjectField = document.querySelector('input[name="subject"]');
+        if (subjectField) {
+            subjectField.value = subject;
+            await this.speak(`Subject set to: ${subject}`);
+        }
+        
+        await this.sleep(1500);
+        await this.speak('Say your complete message. You have 15 seconds');
+        await this.sleep(1000);
+        
+        const content = await this.getVoiceInput('', 15000);
+        if (!content) {
+            await this.speak('Message not provided. Cancelling');
+            return;
+        }
+        
+        const contentField = document.querySelector('textarea[name="content"]');
+        if (contentField) {
+            contentField.value = content;
+            await this.speak('Message entered successfully');
+        }
+        
+        await this.sleep(1500);
+        
+        const confirm = await this.getConfirmation('Ready to send message');
+        console.log('Compose confirmation result:', confirm);
+        
+        if (confirm) {
+            await this.speak('Sending message now');
+            await this.sleep(500);
+            
+            // Find the submit button and click it
+            const submitBtn = document.querySelector('#sendBtn') || 
+                             document.querySelector('button[type="submit"]') ||
+                             document.querySelector('.btn-primary');
+            
+            console.log('Compose button found:', submitBtn);
+            
+            if (submitBtn) {
+                // Click the button to trigger form submission
+                submitBtn.click();
+                console.log('Compose button clicked');
+            } else {
+                await this.speak('Error: Could not find send button');
+                console.error('Send button not found');
+            }
+        } else {
+            await this.speak('Message cancelled');
+        }
+    }
+
+    sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    announcePageLoad() {
+        const path = window.location.pathname;
+        let msg = '';
+
+        if (path === '/') {
+            msg = 'Welcome to Voice Messaging System. This is the home page. If you are a new user, press Control Shift V and say register to create an account. If you already have an account, press Control Shift V and say login to sign in. You can also press Control Shift V anytime for navigation commands';
+        } else if (path === '/login') {
+            msg = 'Login page. Press Control Shift F to login by voice. If you need to create an account, press Control Shift V and say register';
+        } else if (path === '/register') {
+            msg = 'Register page. Press Control Shift F to register by voice and create your new account';
+        } else if (path === '/dashboard') {
+            msg = 'Dashboard. Press Control Shift V for voice commands';
+        } else if (path === '/compose') {
+            msg = 'Compose page. Press Control Shift F to compose by voice';
+        } else if (path === '/inbox') {
+            msg = 'Inbox page. Press Control Shift V for commands';
+        }
+
+        if (msg && this.voiceActivated) {
+            this.speak(msg);
+        }
     }
 }
 
-// Initialize voice interface when page loads
+// AUTO-START - No button needed, voice starts immediately
 document.addEventListener('DOMContentLoaded', function () {
     window.voiceInterface = new VoiceInterface();
-
-    // Announce page load and available shortcuts
+    
+    // Auto-activate immediately after 1 second
     setTimeout(() => {
-        if (window.voiceInterface) {
-            const pageName = document.title.split(' - ')[0] || 'Voice Messaging System';
-            window.voiceInterface.speakText(
-                `${pageName} loaded. Press Control Shift V for voice commands, or Control Shift R to start recording. All buttons and links are accessible via keyboard navigation.`
-            );
-        }
+        window.voiceInterface.voiceActivated = true;
+        window.voiceInterface.speak('Voice system activated. Welcome to Voice Messaging System for blind users. This is completely voice controlled. Press Control Shift V for navigation commands. Press Control Shift F to fill forms by voice. I will now describe this page');
+        
+        setTimeout(() => {
+            window.voiceInterface.announcePageLoad();
+        }, 8000);
     }, 1000);
 });
